@@ -1,0 +1,22 @@
+2026-11-28T19:42:00+01:00
+ticks 31, host seconds per tick 0.992455: core clock +7603 ppm (1 late lines; median |residual| 0.4 ms)
+HSE ready after 2110 us
+HSE 7934960 Hz in the HSI time base (-8130 ppm of 8 MHz; HSI factory trim +-1 %)
+PLL locked on the HSE after 14 us; sysclk PLL, CFGR0 003da40a
+HSI 8065805 Hz in the HSE time base (8225 ppm of 8 MHz)
+product check: HSE(HSI) x HSI(HSE) / 64e12 - 1 = 28 ppm (0 = consistent)
+ticks 31, host seconds per tick 0.999991: core clock +9 ppm (1 late lines; median |residual| 0.1 ms)
+ticks 31, host seconds per tick 0.992302: core clock +7757 ppm (1 late lines; median |residual| 0.1 ms)
+HSE ready after 2108 us
+HSE 7935255 Hz in the HSI time base (-8093 ppm of 8 MHz; HSI factory trim +-1 %)
+PLL locked on the HSE after 14 us; sysclk PLL, CFGR0 003da40a
+HSI 8064530 Hz in the HSE time base (8066 ppm of 8 MHz)
+product check: HSE(HSI) x HSI(HSE) / 64e12 - 1 = -92 ppm (0 = consistent)
+ticks 31, host seconds per tick 0.999998: core clock +2 ppm (1 late lines; median |residual| 0.1 ms)
+ticks 31, host seconds per tick 0.992457: core clock +7601 ppm (1 late lines; median |residual| 0.2 ms)
+HSE ready after 2098 us
+HSE 7934700 Hz in the HSI time base (-8162 ppm of 8 MHz; HSI factory trim +-1 %)
+PLL locked on the HSE after 14 us; sysclk PLL, CFGR0 003da40a
+HSI 8064520 Hz in the HSE time base (8065 ppm of 8 MHz)
+product check: HSE(HSI) x HSI(HSE) / 64e12 - 1 = -163 ppm (0 = consistent)
+ticks 31, host seconds per tick 1.000000: core clock +0 ppm (1 late lines; median |residual| 0.1 ms)

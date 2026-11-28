@@ -22,6 +22,7 @@
 #include "synth.h"
 #include "dsp.h"
 #include "bus.h"
+#include "cal.h"
 
 #if BOARD_CARD
 
@@ -135,7 +136,8 @@ static void reply_status(void)
 {
 	uint8_t p[11];
 	int32_t ppm = bus_ppm();
-	p[0] = (bus.state == BUS_SYNCED ? 1 : 0) | (bus.state == BUS_STANDALONE ? 8 : 0);   /* synced, standalone */
+	p[0] = (bus.state == BUS_SYNCED ? 1 : 0) | (bus.state == BUS_STANDALONE ? 8 : 0) |  /* synced, standalone, */
+	       ((cal.valid & CAL_ALL) == CAL_ALL ? 2 : 0) | (cal_busy || cal_req ? 4 : 0);  /* calibrated, busy */
 	p[1] = (RCC->CTLR & RCC_HSITRIM) >> 3;
 	put16(p + 2, (uint16_t)(int16_t)(ppm < -32768 ? -32768 : ppm > 32767 ? 32767 : ppm));
 	p[4] = sat8(bus.st.crc);
@@ -234,7 +236,11 @@ static void ev_run(const bus_ev_t *e)
 			synth_bus_preset(bus.slots[bus.slot]);
 		}
 		break;
-	}                                               /* CALIBRATE: not yet (no loopback routine on the bus) */
+	case M_CALIBRATE:                               /* [2026-11-28] what: CAL_* mask, 0 = all; the main loop runs it */
+		if (HAS_CAL_RUN && !cal_busy)               /* (cal.c: about 4 s, the voice silent, then stored) */
+			cal_req = (e->len >= 1 && (d[0] & CAL_ALL)) ? d[0] & CAL_ALL : CAL_ALL;
+		break;
+	}
 }
 
 static void ev_queue(uint8_t type, const uint8_t *p, int n)
@@ -370,7 +376,13 @@ static void request(uint8_t dst, const uint8_t *q, int n, uint8_t type)
 	if (q[0] == R_STATUS) reply_status();
 	else if (q[0] == R_HELLO) reply_hello();
 	else if (q[0] == R_COUNTERS) reply_counters(n > 1 && q[1]);   /* arg 1: then clear the maxima */
-	else bus.st.other++;                            /* CAL_DATA: no calibration data yet */
+	else if (q[0] == R_CAL_DATA) {                  /* [2026-11-28] block 0: the calibration record (cal_t) */
+		uint8_t p[1 + sizeof cal];
+		p[0] = 0;
+		memcpy(p + 1, &cal, sizeof cal);
+		reply(M_CAL_DATA, p, sizeof p);
+	}
+	else bus.st.other++;
 }
 
 /* COBS decoder: a packet ends at 0x00; after any error (and at start-up) everything up to the next 0x00 is

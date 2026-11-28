@@ -20,7 +20,7 @@ clock trimming: spec section 6; requirements: [design.md](design.md).
 |---|---|---|
 | BCAST (card RX) | controller USART TX, push-pull | 1 Mbaud 8N1, 33 Ω series resistor at the controller |
 | RETURN (card TX) | the addressed card only, open drain | 1 kΩ pull-up to 3.3 V on the backplane (about 150 pF on the bus: 0.3 µs rise time against a 1 µs bit) |
-| SYNC | controller timer output, push-pull | 1 kHz square; the rising edge starts a frame |
+| SYNC | controller timer output, push-pull | 1 kHz; the rising edge starts a frame. *[2026-11-28]* A 2 µs pulse instead of the square (backplane build of bench_ctrl, `Y`): the square's two edges per period put 1 / 3 / 5 kHz into the backplane's left line out at −82 dBFS, a short pulse cancels them in the audio band (bringup_backplane.md). The cards use the rising edge only |
 | NRST, SWIO | per slot: NRST driven directly by a 74HC595 on the controller's SPI (no pull-downs: the cards may run until the controller resets them), SWIO from controller GPIOs | reset / enumeration, programming (spec 4, backplane.md) |
 
 At 1 Mbaud a card's USART divider is 3.0 (48 MHz / 16), and the V006's divider resolution (1/16) cannot correct the
@@ -127,7 +127,7 @@ tables (1/16 semitone) take the top bits.
 | 0x11 | NOTE_OFF | yes | velocity u8 | release |
 | 0x12 | PITCH | yes | pitch u16 | new pitch of a sounding voice (glide target, per-voice bend) |
 | 0x13 | VOICE_STATE | yes | gate u8, pitch u16 | refresh: "at this frame the voice is gated / not gated at this pitch"; the card corrects itself if it differs (repairs a lost NOTE_ON or NOTE_OFF) |
-| 0x20 | CTRL | yes | id u8, value i16 | performance controls of a part, to its voices: 0 pitch bend (−8192…+8191), 1 mod wheel, 2 channel pressure, 3 expression (0–16383), 4 tempo (0.01 BPM), 5 LFO phase reset |
+| 0x20 | CTRL | yes | id u8, value i16 | performance controls of a part, to its voices: 0 pitch bend (−8192…+8191), 1 mod wheel, 2 channel pressure, 3 expression (0–16383), 4 tempo (0.01 BPM), 5 LFO phase reset, 6 pan (0 hard left, 8192 centre, 16383 hard right; *[2026-11-28]*) |
 | 0x21 | PARAM | yes | id u8, value i16 | one parameter of the active patch (live edit), IDs 0–63 as in [midi.md](midi.md) section 4; IDs 64–79 per-voice settings (part volume, unison index, CC offsets) |
 | 0x22 | PATCH_DATA | | slot u8, offset u8, count u8, values i16 × count | into one of the card's 4 patch slots (not the active one); a whole patch spread over several frames |
 | 0x23 | PATCH_SELECT | yes | slot u8 | this slot becomes the active patch at this frame: a program change hits all addressed voices on the same tick; also used before a NOTE_ON when a voice changes parts or plays another kit sound (midi.md 2) |
@@ -300,9 +300,13 @@ until "busy" clears → reads CAL_DATA blocks and stores them by chip ID. The ca
 - The return line has no 1 kΩ pull-up on the bench (only the V203's internal ~40 kΩ, far too slow for 1 Mbaud: every
   reply arrived corrupted). The bench card build (`BUS_TX_PP=1`) drives PD5 push-pull while its own reply goes out
   and releases it afterwards; the default build is open drain as above.
-- PATCH_DATA and CALIBRATE are not implemented; PATCH_PRESET stands in for PATCH_DATA. PARAM maps the IDs that exist
+- PATCH_DATA is not implemented. *[2026-11-28]* CALIBRATE (mask: 1 trim, 2 cutoff, 4 resonance, 8 pan; 0 = all) and
+  CAL_DATA (block 0: the 56-byte record `cal_t`, calibration.md 1.5) are implemented on the card, not yet
+  bench-tested (`tools/bustest.py cal`). The card does not mute: calibration sounds on its line out for about 13 s.
+  PATCH_PRESET stands in for PATCH_DATA. PARAM maps the IDs that exist
   in the current voice engine (20 glide, 28 vibrato, 32–35 filter, 38–45 envelopes, 47 volume); CTRL implements bend
-  (fixed ±2 semitones), mod wheel (up to 50 cent extra vibrato), expression and LFO phase reset.
+  (fixed ±2 semitones), mod wheel (up to 50 cent extra vibrato), expression, LFO phase reset and *[2026-11-28]* pan
+  (the card's PWM on PC5 with constant-power VCA gain; the bench controller maps CC 10 onto it).
 
 ### 9.5 Eight voices with one card (load test)
 

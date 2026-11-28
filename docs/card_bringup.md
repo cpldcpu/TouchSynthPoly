@@ -1,0 +1,95 @@
+# Voice card bring-up on the backplane
+
+How a newly assembled voice card is taken from blank to calibrated and running on the bus, in a slot of the
+backplane, without a programmer on the card. Written 2026-11-28 after the first two cards: card 1 was brought up on
+its own with a WCH-LinkE ([bringup_card1.md](bringup_card1.md)), card 2 went straight into the backplane and stayed
+silent. Its PWM_VCA pin (MCU pin 20) was not soldered, which this procedure finds in its third step.
+
+## Set-up
+
+- **Backplane:** running the bench controller's backplane build (`firmware/bench_ctrl`, `make BP=1`), USB-C to the
+  lab PC, 5 V from USB-C or the lab supply. Everything goes through the backplane's CDC port:
+  - the SWIO bridge (`W` slot selects the slot's SWIO line, then `minichlink -C ardulink -c <CDC>`);
+  - NRST through the 74HC595 (`N`);
+  - the voice bus.
+- **Insert the card with the power off.** Hot-plugging is not supported (backplane.md 2).
+- **The other slots may hold cards.** They keep running, except that `N` also re-enumerates slots whose card is
+  unknown.
+
+## The procedure: `tools/card_bringup.py <slot>`
+
+| Step | What | Pass |
+|---|---|---|
+| 0 | supply current before and after inserting the card (supply display) | about +12 mA per idle card |
+| 1 chip | `minichlink -i` through the bridge: CH32V006 detected, UID, read protection | UID read, read protection off |
+| 2 flash | the card firmware (`firmware/voice`, `make BOARD=card`) written through the bridge, read back | identical (35–38 KB in about 5 s) |
+| 3 pins | console `pins` (`firmware/voice/pintest.c`): each MCU pin against its own load | 0 load errors, 0 shorts |
+| 4 rest | loopback at rest (`adc 2`) | VCAOUT 2.3–2.7 V (VREF 2.5 V) |
+| 5 filter | self-oscillation at CV_CUT 1500 / 2000 / 2500 (CV_RES 4095, CV_VCA 3236, `freq`) | ×1.8–3.5 per 500 codes, > 100 mV rms |
+| 6 pan | self-oscillation level at the loopback (L) at pan 0 and pan 128 | left > 1.5 × right |
+| 7 cal | the loopback calibration (`cal`, about 13 s), then `cal show` | record valid `f` (trim, cutoff, resonance, pan) |
+| 8 bus | reset through the 74HC595 and enumeration of the slot (`N`), HELLO, STATUS, COUNTERS over 5 s | HELLO with the chip's UID, synced, no errors |
+| 9 leds | console `leds 3`, then `leds 0` (`--leds-wait 3`) | both LEDs light, by eye or camera |
+| 10 audio | a note through the mixer to the line out (`tools/bp_audio.py`, UMC202HD) | the note's frequency, level within about 1 dB of a known card in the same slot |
+
+The script runs steps 1 to 9 and writes `cards/<uid>.log` (copied to `docs/results/cards/`). The options:
+- `--no-flash` and `--no-cal` skip those steps for a card that already has its firmware or its record.
+- `--bin` selects another firmware image.
+
+Steps 0 and 10 need the supply's display and the audio interface. The calibration is kept on the card by its UID
+(bus.md 6; the 64-bit UID from UNIID1 / UNIID2, UNIID3 reads ffffffff on the V006).
+
+### The pin test (step 3)
+
+For a hand-soldered TSSOP-20 a pin may be open or bridged to a neighbour. `pins` checks each pin against what
+hw/voice.py puts on it:
+
+| Check | Pins | Pass |
+|---|---|---|
+| **rise:** driven low, released on the internal pull-up (about 35 k), the time until it reads high | | |
+| … unfitted options | PA1, PA2, PC1, PD2 | below 5 µs |
+| … RC loads: PWM_CUT 1 k + 100 nF | PC7 | 0.3–20 ms (2.6 ms measured) |
+| … RC loads: PWM_TRIM 10 k + 1 µF | PC6 | 3–300 ms (34 ms measured) |
+| … DC loads to GND: the CV networks of PWM_RES (22 k to GND) and PWM_VCA (13 k to GND) | PC0, PD3 | never rise (they hold the pin below the threshold) |
+| **bus:** TX_OUT against the backplane's 1 k pull-up | PD5 | still reads 1 with the internal pull-down |
+| **adc:** the loopback PC4 with the internal pull-up and pull-down | PC4 | moves by about 400 counts (open: about 4000) |
+| **short:** every testable pin driven 0 / 1 eight times, every other pin read | all testable pins | no pin follows another |
+
+Not testable this way, so checked functionally:
+- the LEDs (PD0, PC3): an LED does not hold the pin below the V006's threshold, so a fitted LED looks open; step 9.
+- PWM_DAC (PC2): 11 k + 330 pF rises within the 3 µs measurement floor; step 10.
+- PWM_PAN (PC5): 27 k to a 2.4 V node; step 6.
+- SYNC_IN (PD4) and RX_IN (PD6): driven by the backplane; step 8.
+- SWIO (PD1): the test runs over it.
+
+### Rules for the bus during bring-up
+
+- A console session or a flash over SWIO restarts the card **unaddressed**. The controller then drops that slot from
+  its card list (on the first SWIO register write).
+- `N` re-enumerates the selected slot **and every slot not in the card list**, one at a time. This way two
+  unaddressed cards are never out of reset together. If they were, both would take the same ASSIGN, both would
+  answer HELLO on the shared open-drain return line, and both would end up at the same address. That happened once
+  on 2026-11-28, before this rule; the controller counted rx_crc 27 and rx_framing 79.
+- `n` re-enumerates all slots from reset (power-up sequence, about 3.5 s with 6 empty slots).
+
+## Results
+
+Logs: [results/cards/](results/cards/) (one per UID, appended per run).
+
+| Card | UID | Slot | Result | Notes |
+|---|---|---|---|---|
+| card 1 | fa97abcd-6286bc22 | 2 | **PASS** (steps 1, 3–6, 8; 2 and 7 earlier) | VCAOUT 2.468 V; self-oscillation 656 / 1641 / 4044 Hz; pan 257 / 4 mV rms; calibration record from 2026-11-28 kept through reflashing |
+| card 2, first test | fa91abcd-6280bc22 | 1 | **FAIL: pins** | pin 20 PD3 (PWM_VCA) **open**: rises in 3 µs instead of being held low; the VCA never opens, so no line out and no loopback signal |
+| card 2, after reflowing pin 20 | fa91abcd-6280bc22 | 1 | **PASS** (all steps) | flashed through the backplane (38 KB, 8.1 s, identical); VCAOUT 2.497 V; self-oscillation 633 / 1581 / 3886 Hz (×2.50, ×2.46); pan 254 / 2 mV rms; calibration valid: trim 132 (card 1: 132), pan offset 58 (card 1: 15), resonance threshold 2616 / 2459 / 2246 (card 1: 2587 / 2465 / 2252), 7 cutoff knots, ceiling 9050 Hz |
+
+**Two voices** (card 2 in slot 1 plays A3, card 1 in slot 2 plays E4, through the mixer to the line out, UMC202HD,
+[bp_audio_2voice.flac](results/backplane/bp_audio_2voice.flac)): A3 −43.9 dBFS, E4 −43.6 dBFS (the two cards within
+0.3 dB), both together −40.8 dBFS (+3 dB as for two equal unrelated tones); silence −95 / −88 dBFS.
+
+**Open:**
+- In the first full run of card 2, step 8 failed right after the calibration, and the backplane controller restarted
+  once (frame counter at 52 s). The card did not answer the ASSIGN until a fresh console session had run, and with
+  that it passed at SYNC 500, 20 and 2 µs. It looks like a debug module state left by a console session. Step 8 now
+  falls back to a console session and one more reset; the controller restart is unexplained.
+- Card 2's pan offset (58) is much larger than card 1's (15): its pan network's tolerances, to look at in the audio
+  test of L / R balance.

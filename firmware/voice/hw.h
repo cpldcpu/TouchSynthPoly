@@ -53,6 +53,9 @@ int hw_dac_active(void);                               /* 0, or the running carr
 int hw_dac_rendering(void);                            /* 1 while a buffer half is being rendered (diagnostics) */
 uint16_t hw_dac_count(void);                           /* DMA transfers left in the ring (diagnostics) */
 void hw_dac_stats(dac_stats_t *s, int clear);          /* diagnostics */
+void hw_pan_set(uint16_t duty);                        /* card: pan PWM duty on PC5 in 1/1024 (pan_duty[]); board 1:
+                                                          no-op. TIM2 CH1: on the DAC carrier while the DAC runs, else
+                                                          TIM2 runs for the pan alone at the default carrier */
 #if defined(CH32V006)
 #define HW_SCRATCH (BOARD_CARD ? 2560 : 3584)          /* bytes. [2026-10-20] card 2560 (was 3584), board 1 3584 (was
                                                           4096): stack room for the renderer's code in RAM (dsp.c) */
@@ -66,6 +69,8 @@ extern uint16_t hw_scratch[HW_SCRATCH / 2];            /* shared RAM: console ca
 /* board 1: 74HC595 chain, 16 LEDs (bit i = LED above key i) and the VCA trim DAC;
    card: the PLAY LED (any bit set) and the VCA trim PWM (CV channel 0) */
 void hw_leds_dac(uint16_t leds, uint8_t dac);
+void hw_trim_set(uint8_t trim);                       /* VCA trim code, the LEDs unchanged */
+uint8_t hw_trim(void);
 void hw_led_stat(int on);                              /* card: STAT LED (board 1: nothing) */
 
 /* card: SYNC edges (PD4) since reset, SysTick time of the first and the last (board 1: zeros) */

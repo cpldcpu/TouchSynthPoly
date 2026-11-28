@@ -37,6 +37,21 @@ COUNTER_NAMES = ["rx_bytes", "packets", "crc", "framing", "uart", "late", "far",
 BUS_STATES = ["standalone", "trim", "listen", "synced", "lost"]
 
 
+# the calibration record (firmware/voice/cal.h cal_t, CAL_VERSION 3, 56 bytes, little-endian)
+CAL_FMT = "<HBBBbhHBBhH7h7HHHHHHH"
+CAL_SIZE = struct.calcsize(CAL_FMT)
+CAL_HEAD = ["magic", "version", "valid", "trim", "trim_res", "pan", "res_thr", "cut_n", "pad", "cut_chk", "cut_top"]
+CAL_TAIL = ["res_lo", "res_hi", "spare", "ms", "runs", "sum"]   # (between them: cut_u[7], cut_c[7])
+
+
+def cal_checksum(rec):
+    """cal.c checksum(): rotate left and add, from 0x5A5A, over the bytes before the sum."""
+    s = 0x5A5A
+    for b in rec:
+        s = ((((s << 1) | (s >> 15)) & 0xFFFF) + b) & 0xFFFF
+    return s
+
+
 def crc8(data):
     """CRC-8, polynomial 0x07, initial value 0, MSB first, no final XOR (bus.md 4)."""
     c = 0
@@ -193,6 +208,19 @@ class Bench:
              "late": p[5], "slips": p[6], "late_ticks": p[7], "underruns": p[8], "load": p[9]}
         if len(p) > 10:
             d["state"] = BUS_STATES[p[10]] if p[10] < len(BUS_STATES) else p[10]
+        return d
+
+    def cal_data(self):
+        """REQUEST CAL_DATA: the card's calibration record (firmware/voice/cal.h, version 3) as a dict, or None."""
+        r = self.request(R_CAL_DATA)
+        if not r or r[1] != CAL_DATA or len(r) < 3 + CAL_SIZE:
+            return None
+        rec = bytes(r[3:3 + CAL_SIZE])                   # r[2]: the block number (0)
+        v = struct.unpack(CAL_FMT, rec)
+        d = dict(zip(CAL_HEAD, v[:11]))
+        d["cut_u"], d["cut_c"] = list(v[11:18]), list(v[18:25])
+        d.update(zip(CAL_TAIL, v[25:]))
+        d["block"], d["sum_ok"] = r[2], d["sum"] == cal_checksum(rec[:-2])
         return d
 
     def counters(self, clear=False):

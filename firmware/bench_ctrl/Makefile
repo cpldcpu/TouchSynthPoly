@@ -6,6 +6,13 @@
 #        1209:0001, development only)
 #   USBH=1: [2026-10-20] a USB-MIDI host on USBFS, PB6 / PB7 (usbhost.c: the backplane's host port), the USB device
 #        then on USBD, PA11 / PA12 (usbdev.c). The build does not notice a changed option: make clean first.
+#   BP=1: [2026-11-28] the TouchSynth Poly backplane rev 0.1 (docs/backplane.md): SWIO bridge on the slot chosen by
+#        'W' (PA2-PA7, PB12, PB13), NRST through the 74HC595 on SPI1 (remap: PB3 SCK, PB5 MOSI; PC13 latch, PC14
+#        OE_N), enumeration slot by slot (bus.md 6); implies USB=usbd (the USB-C port). With USBH=1: host as well.
+ifeq ($(BP),1)
+EXTRA_CFLAGS+=-DBP=1
+USB:=usbd
+endif
 all : build
 
 TARGET:=bench_ctrl

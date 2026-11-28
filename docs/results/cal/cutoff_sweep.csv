@@ -1,0 +1,20 @@
+# card 1, 2026-11-28: self-oscillation frequency through the loopback (console freq), CV_RES 4095, CV_VCA 3236, pan 0,
+# programmer power (5 V through a B5819W). Code 400: no self-oscillation. From code 3000 the ceiling (about 9 kHz),
+# confirmed on the scope at CV_RES 4095 and 2700 (hi_check.py).
+cv_cut,f_osc_hz
+600,126.5
+800,181.9
+1000,262.4
+1200,379.2
+1400,547.3
+1600,791.4
+1800,1142.8
+2000,1647.4
+2200,2370.8
+2400,3401.1
+2600,4850.7
+2800,6871.5
+3000,8848.6
+3200,8952.9
+3400,9029.3
+3600,9087.3

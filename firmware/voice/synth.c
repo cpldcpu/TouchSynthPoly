@@ -6,16 +6,24 @@
 #include "synth.h"
 #include "dsp.h"
 #include "tables.h"
+#if BOARD_CARD
+#include "cal.h"                                    /* the card's loopback calibration */
+#endif
 
 patch_t patch;
 volatile uint8_t synth_manual, synth_mute;
 
 static const patch_t presets[N_PRESETS] = { PRESET_TABLE };
 static const char *const preset_names[N_PRESETS] = { PRESET_NAMES };
+#if HAS_TUNES
 static const tune_t tunes[N_TUNES] = { TUNE_TABLE };
 static const char *const tune_names[N_TUNES] = { TUNE_NAMES };
+const uint8_t synth_n_tunes = N_TUNES, synth_n_demos = N_DEMOS;
+#else
+const uint8_t synth_n_tunes = 0, synth_n_demos = 0;   /* card: no tunes (the tables in tables.h stay unused) */
+#endif
 static int8_t preset_i;
-const uint8_t synth_n_presets = N_PRESETS, synth_n_tunes = N_TUNES, synth_n_demos = N_DEMOS;
+const uint8_t synth_n_presets = N_PRESETS;
 
 /* ------------------------------------------------------------------ envelopes (Q15 level) */
 typedef struct { uint8_t stage; int32_t level; } env_t;   /* stage: 0 idle, 1 attack, 2 decay/sustain, 3 release */
@@ -50,6 +58,7 @@ static uint8_t stack[8], n_stack;
 static uint8_t gate;                    /* a note is held (bus VOICE_STATE compares with it) */
 static int32_t bend, tuning;            /* 1/256 semitone: bus CTRL 0 (pitch bend), CONFIG */
 static uint16_t wheel, expr = 16383;    /* bus CTRL 1 (mod wheel: vibrato), 3 (expression: level) */
+static uint8_t pan_i = PAN_N / 2;       /* bus CTRL 6 (card): R share pan_i / (PAN_N - 1), centre 64 */
 static int32_t pitch_out;               /* the last tick's oscillator pitch (diagnostics) */
 
 static void voice_trigger(int32_t p, uint8_t flags)
@@ -80,6 +89,7 @@ static void voice_release(void)
 	if (aenv.stage) aenv.stage = 3;
 }
 
+#if HAS_DCO
 /* ------------------------------------------------------------------ pitch -> timer */
 static uint32_t pitch_counts(int32_t p)
 {
@@ -123,12 +133,13 @@ void synth_dco_note(uint16_t pitch256)
 	uint32_t ticks = set_dco(pitch256, 0);
 	hw_cv_set(CV_AMP, amp_code(ticks));
 }
+#endif
 
 /* ------------------------------------------------------------------ tune player */
 static int8_t tune_i = -1;
-static uint16_t step_i, step_t, step_len, step_gate;
-
 static uint8_t sync_ms;
+#if HAS_TUNES
+static uint16_t step_i, step_t, step_len, step_gate;
 
 /* control steps (note >= CTRL_BASE): take no time, set a parameter; cutoff and resonance glide to their target
    over the ramp length set by CTRL_RAMP (in 16ths of the tune) */
@@ -217,6 +228,13 @@ void synth_tune_play(int i)
 
 int synth_tune_playing(void) { return tune_i; }
 const char *synth_tune_name(int i) { return (i >= 0 && i < N_TUNES) ? tune_names[i] : "?"; }
+#else
+static void tune_tick(void) {}
+static void ramps_tick(void) {}
+void synth_tune_play(int i) { (void)i; }
+int synth_tune_playing(void) { return -1; }
+const char *synth_tune_name(int i) { (void)i; return "?"; }
+#endif
 
 /* ------------------------------------------------------------------ control tick (1 kHz) */
 void synth_tick(void)
@@ -237,7 +255,9 @@ void synth_tick(void)
 		hw_dac_start(arr, half, dsp_fill);          /* no-op while it runs with these settings */
 	} else if (hw_dac_active()) {
 		hw_dac_stop();                              /* TIM2 back in DCO mode from its reset state */
+#if HAS_DCO
 		last_counts = 0;
+#endif
 	}
 #endif
 	if (pitch < 0) {                                /* no note yet: only the sync marker can open the VCA */
@@ -286,11 +306,15 @@ void synth_tick(void)
 	} else {
 		if (hw_dac_active()) {
 			hw_dac_stop();                          /* TIM2 back in DCO mode from its reset state */
+#if HAS_DCO
 			last_counts = 0;
+#endif
 		}
+#if HAS_DCO
 		uint32_t ticks = set_dco(pm, (wave & WAVE_PULSE) ? pw : 0);
 		hw_dco_waves(wave & WAVE_SUB, wave & WAVE_NOISE);
 		hw_cv_set(CV_AMP, (wave & WAVE_SAW) ? amp_code(ticks) : 0);
+#endif                                              /* card: no DCO, a patch without a DSP voice is silent */
 	}
 
 	/* filter: base + envelope + key tracking (around C4), in 1/256 octave */
@@ -300,13 +324,26 @@ void synth_tick(void)
 	if (cut < 0) cut = 0;
 	if (cut > (CUT_TAB_N - 2) * 16) cut = (CUT_TAB_N - 2) * 16;
 	int i = cut >> 4, f = cut & 15;
-	hw_cv_set(CV_CUT, cut_code[i] + (((int32_t)(cut_code[i + 1] - cut_code[i]) * f) >> 4));
-	uint32_t res = (uint32_t)patch.res * RES_THR_CODE / 200;
+	int cc = cut_code[i] + (((int32_t)(cut_code[i + 1] - cut_code[i]) * f) >> 4);
+#if BOARD_CARD
+	if (cal.valid & CAL_CUT)                        /* the card's measured law (cal.c) */
+		cc = cal_cut_code(cut);
+#endif
+	hw_cv_set(CV_CUT, cc);
+#if BOARD_CARD
+	uint32_t thr = (cal.valid & CAL_RES) ? cal_res_code(cc) : RES_THR_CODE;   /* at the cutoff just set */
+#else
+	uint32_t thr = RES_THR_CODE;
+#endif
+	uint32_t res = (uint32_t)patch.res * thr / 200;
 	hw_cv_set(CV_RES, res);
 
 	/* amplifier (VCA held closed for 0.5 s after boot while the coupling capacitors settle) */
 	int32_t vol = (cur_flags & STEP_ACCENT) ? patch.acc_vol : patch.vol;
 	vol = (vol * (expr + 1)) >> 14;
+#if BOARD_CARD
+	vol = (vol * pan_gain[pan_i]) >> 12;            /* constant power: full at the centre, 0.707 at hard pan */
+#endif
 	int32_t a = (vol * aenv.level) >> 11;           /* 0...4079 */
 	i = a >> 6; f = a & 63;
 	uint16_t vc = vca_code[i] + (((int32_t)(vca_code[i + 1] - vca_code[i]) * f) >> 6);
@@ -423,8 +460,30 @@ void synth_bus_ctrl(uint8_t id, int16_t v)
 	case 1: wheel = v < 0 ? 0 : v > 16383 ? 16383 : v; break;
 	case 3: expr = v < 0 ? 0 : v > 16383 ? 16383 : v; break;
 	case 5: lfo_phase = 0; break;
+	case 6: synth_pan(((v < 0 ? 0 : v) + 64) >> 7); break;   /* pan 0...16383, centre 8192 -> 0...128 */
 	}                                               /* 2 pressure, 4 tempo: not used yet */
 }
+
+static int16_t pan_cal;                             /* pan centre calibration, duty units (1/4096; console pancal) */
+
+void synth_pan(int i)                               /* 0 hard left ... 64 centre ... 128 hard right */
+{
+	pan_i = i < 0 ? 0 : i > PAN_N - 1 ? PAN_N - 1 : i;
+#if BOARD_CARD
+	int32_t d = (int32_t)pan_duty[pan_i] + pan_cal;
+	hw_pan_set(d < 0 ? 0 : d > 4096 ? 4096 : d);
+#endif
+}
+
+int synth_pan_index(void) { return pan_i; }
+
+void synth_pan_cal_set(int units)                   /* takes effect at once (the pan is set again) */
+{
+	pan_cal = units < -PAN_CAL_MAX ? -PAN_CAL_MAX : units > PAN_CAL_MAX ? PAN_CAL_MAX : units;
+	synth_pan(pan_i);
+}
+
+int synth_pan_cal(void) { return pan_cal; }
 
 void synth_bus_tuning(int16_t t) { tuning = t; }
 
@@ -470,4 +529,5 @@ const char *synth_preset_name(int i) { return (i >= 0 && i < N_PRESETS) ? preset
 void synth_init(void)
 {
 	synth_preset(0);
+	synth_pan(PAN_N / 2);
 }

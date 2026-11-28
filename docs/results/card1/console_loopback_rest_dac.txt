@@ -1,0 +1,47 @@
+> adc 2
+adc 2 mean 1840 min 1835 max 2057
+ok
+> cap 256 20
+cap 256 20 5101
+72e 72d 72f 72e 72d 72d 72c 72c 72c 72e 72d 72d 72d 72d 72d 72d
+72d 72d 72d 72c 72d 72c 72c 72d 72d 72c 72d 72d 72d 72e 72e 72d
+72d 72e 72d 72d 72d 72e 72d 72c 72c 72d 72d 72e 72d 72d 72d 72d
+72d 72d 72d 72d 72d 72d 72d 72d 72d 72d 72d 72d 72d 72d 72e 72c
+72e 72d 72d 72e 72e 72e 72c 72d 72d 72d 72e 72d 72d 72d 72d 72c
+72d 72e 72e 72d 72c 72d 72d 72d 72d 72d 72d 72d 72e 72e 72e 72e
+72c 72c 72d 72d 72d 72d 72d 72d 72d 72d 72e 72d 72d 72d 72e 72d
+72d 72d 72d 72e 72d 72c 72d 72d 72c 72e 72d 72d 72e 72d 72d 72e
+72d 72d 72d 72d 72e 72d 72d 72c 72d 72d 72d 72d 72d 72d 72d 72d
+72e 72c 72c 72d 72d 72d 72c 72d 72c 72d 72d 72d 72d 72d 72d 72d
+72d 72d 72e 72d 72d 72d 72d 72d 72d 72c 72d 72d 72d 72e 72e 72d
+72d 72d 72d 72d 72d 72d 72d 72c 72c 72d 72d 72d 72d 72d 72d 72e
+72d 72d 72d 72d 72c 72d 72d 72c 72d 72c 72d 72c 72e 72e 72d 72c
+72d 72d 72d 72d 72d 72c 72c 72d 72d 72d 72d 72c 72d 72e 72d 72e
+72d 72d 72d 72d 72c 72d 72c 72c 72d 72c 72d 72c 72d 72d 72d 72e
+72d 72d 72c 72d 72c 72d 72d 72c 72c 72d 72d 72e 72e 72d 72d 72d
+ok
+> preset 21
+ok
+> note 57
+ok
+> wait 400
+ok
+> dac
+dac 128 fmt 4 half 256 dma 67 48
+renders 1177 overruns 0 fill_max 9587 cycles slack_min 219 periods
+tick_lat_max 34 tick_lat_dac_max 34 ticks_in_render 135 tick_run_max 10365
+ok
+> status
+preset 21 cmp_dac tune -1 manual 0
+ticks 4005 stack_free 432
+rx 0 bytes, 0 errors
+cv amp 2048 cut 3920 res 0 vca 3236 trim 128
+ok
+> adc 2
+busy: DAC mode uses the capture buffer
+ok
+> cap 1024 20
+busy: DAC mode uses the capture buffer
+ok
+> off
+ok

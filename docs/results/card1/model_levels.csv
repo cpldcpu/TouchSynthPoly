@@ -1,0 +1,7 @@
+take,rms_card_mv,rms_model_mv,peak_card_v,peak_model_v,floor_rests_card_mv
+moog_bass,71,44,0.399,0.219,3.16
+moog_lead,92,55,0.437,0.225,41.37
+moog_open,195,113,0.705,0.408,2.98
+cmp_scale_dac,358,218,1.069,0.586,8.77
+acid_dac,119,71,0.613,0.323,20.00
+ode_dac,131,80,0.453,0.239,3.41

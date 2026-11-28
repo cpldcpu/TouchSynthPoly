@@ -64,6 +64,11 @@ void synth_bus_note_off(void);
 void synth_bus_pitch(int32_t pitch);
 int synth_bus_state(int gate, int32_t pitch);       /* VOICE_STATE; 1 if the voice was corrected */
 void synth_bus_ctrl(uint8_t id, int16_t value);
+void synth_pan(int i);                              /* card: 0 hard left, 64 centre, 128 hard right (CTRL 6) */
+int synth_pan_index(void);
+#define PAN_CAL_MAX 400                             /* duty units (1/4096): about 29 mV on PAN_B */
+void synth_pan_cal_set(int units);                  /* pan centre offset (loopback calibration, console pancal) */
+int synth_pan_cal(void);
 int synth_bus_param(uint8_t id, int16_t value);     /* 1 if the ID is implemented */
 void synth_bus_tuning(int16_t t);
 void synth_bus_preset(int i);

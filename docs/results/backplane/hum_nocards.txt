@@ -1,0 +1,8 @@
+usb-TouchSynth_TouchSynth_Poly_7CA5ABCDE6CBBE59-if02
+status after the gap: {'enum': 3, 'cards': 0}
+silence, SYNC running:
+  L: rms  -68.7 dBFS, 1k  -79.8, 2k -106.6, 3k  -79.8, 4k -102.7, 5k  -79.9
+  R: rms  -94.1 dBFS, 1k -109.4, 2k -132.5, 3k -109.5, 4k -139.9, 5k -109.6
+silence, SYNC gap (FRAME packets continue, cards on SysTick):
+  L: rms  -88.2 dBFS, 1k -113.3, 2k -106.4, 3k -104.6, 4k -102.3, 5k -101.1
+  R: rms  -96.3 dBFS, 1k -132.3, 2k -131.0, 3k -139.4, 4k -130.8, 5k -132.9

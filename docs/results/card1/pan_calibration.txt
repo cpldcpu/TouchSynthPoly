@@ -1,0 +1,10 @@
+# Pan centre calibration (console pancal, firmware with the dithered pan), voice card 1, 2026-11-28
+# tools: pan_verify.py on the lab PC (console + scope: L on CH2, R on CH1, 20 ms/div, self-oscillating filter at
+# about 1.6 kHz). The R share at the centre is computed with the two output gains equalised (from hard L / hard R).
+pancal 0: L hard 3078, centre 1568 (counts x 16): R share 0.491, correction +13 -> offset 13
+pancal 1: L hard 3078, centre 1545 (counts x 16): R share 0.499, correction +2 -> offset 15
+pancal done: offset 15 (+1080 uV on PAN_B)
+offset    0: hard L 267.1, hard R 254.4 mV (gain L/R +0.42 dB); centre L 136.9, R 124.5 -> R share 0.4884, steering offset -1.20 mV
+offset   15: hard L 266.8, hard R 254.3 mV (gain L/R +0.42 dB); centre L 134.2, R 126.8 -> R share 0.4979, steering offset -0.21 mV
+# DAC mode (preset cmp_dac, A3), offset 16: TIM2 CH1CVR alternates 62 / 63 (dither), DMA1 ch7 CNTR moving,
+# 0 overruns, render 9564 cycles (unchanged); control tick 2739 cycles steady state (12780 once, at the DAC start)

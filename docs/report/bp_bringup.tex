@@ -1,0 +1,90 @@
+% Backplane bring-up part 1 (2026-11-28); Markdown version: docs/bringup_backplane.md, data: docs/results/backplane/
+\subsection{Backplane: bring-up, part 1 (3.3\,V side)}\label{sec:bp1}
+The backplane (rev 0.1, silkscreen 2026-10-20; V203 assembled by JLCPCB, SPI flash hand-soldered) went on the bench
+on 2026-11-28 (Figure~\ref{fig:bpphoto}). This is the first step of stage V3 (Table~\ref{tab:vstages}): the
+controller and everything on its \SI{3.3}{V} rail, \textbf{powered only by the WCH-LinkE} on the SWD header J5. There
+was no \SI{5}{V} supply, no USB cable and no card in a slot. A test firmware (\file{firmware/bp\_test}) boots on the
+HSI, so a dead crystal cannot hang it, and runs the tests as commands on the SWD console. Table~\ref{tab:bp1}
+summarises the results.
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=0.72\textwidth]{bp_photo.jpg}
+\caption{The backplane on the bench: the WCH-LinkE (front left) on the SWD header J5, all 8 slots empty, PWR (red)
+and ACT (yellow) lit at the left edge.}\label{fig:bpphoto}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Backplane bring-up, part 1: 3.3\,V from the LinkE only (2026-11-28).}\label{tab:bp1}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright}p{3.0cm} X l@{}}
+\toprule
+Area & Result & Verdict \\
+\midrule
+MCU, programming & CH32V203 (64\,KB) answers over SWD; read protection off, option bytes default, flash blank & pass \\
+Supply & VDD \SI{3.293}{V} (VREFINT); PWR LED lit & pass \\
+Crystal, PLL & HSE ready \SI{2.1}{ms} after HSEON; PLL $\times$18 on the HSE locks; core clock $-6$ to $+9$\,ppm
+  against the lab PC (NTP) & pass \\
+HSI (boot clock) & $+0.76$ to $+0.85$\,\% (factory trim $\pm1$\,\%) & pass, note \\
+SPI flash & BY25D16 (JEDEC 68 40 15, 2\,MB), blank; 4\,KB erase 37--\SI{39}{ms}, page program \SI{0.51}{ms},
+  verified at 9 and \SI{36}{MHz} without error & pass \\
+Activity LED & on / off as commanded (camera) & pass \\
+Pull-ups, pull-downs & SWIO 1--8, RETURN, FLASH\_CS\_N, SR\_OE\_N, HOST\_FLT\_N, LED\_ACT, HOST\_EN, VBUS\_DET as
+  designed & pass \\
+Shorts & 31 nets driven low and high against the internal pulls of all others: no coupling among the slot, bus, SPI,
+  595, UART and spare nets & pass \\
+USB nets & host D$\pm$ held low, USB-C D$-$/D$+$ coupled while VBUS is absent: the SRV05-4 arrays on unpowered VBUS
+  rails & explained \\
+Mix taps & 1.552 / \SI{1.550}{V} = VREF\,$\times$\,27/42 (design \SI{1.545}{V}) & pass \\
++5V rail & the mixer (on +5V) works: +5V back-fed from +3V3 through the LDO & measure \\
+Not tested & 5\,V input, polyfuse, TVS, inrush, USB, 74HC595 outputs, slot outputs, bus with a card, SWIO from the
+  controller & open \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=\textwidth]{bp_bringup.pdf}
+\caption{Backplane bring-up. (a) Absolute clock: arrival of the firmware's \texttt{tick k} lines on the lab PC minus
+$k$ seconds; on the HSI PLL the V203 runs 0.77\,\% fast, on the crystal the line is flat. (b) The activity LED on and
+off. (c) Pin test: level of each net with the internal pull-up and pull-down; orange frames mark the readings that
+differ from the schematic (USB host D$\pm$); the drive test's couplings are listed below.}\label{fig:bpbringup}
+\end{figure}
+
+\paragraph{Clock.} \texttt{clk} starts the HSE and counts it on PA8 (MCO) with TIM1 in external-clock mode against
+SysTick. It then moves the PLL to the HSE ($\times$18, \SI{144}{MHz}) and measures the HSI the same way. The two
+ratios ($-0.81$ and $+0.81$\,\%) agree within \SI{\pm 0.02}{\percent}, but only say that one of the oscillators is
+off. The lab PC (NTP) decides: \file{tools/bp\_tick.py} timestamps a line the firmware prints every
+$144\times10^6$ SysTick cycles over \SI{30}{s} and takes the median of the pairwise slopes. About one line per run
+arrives up to \SI{0.9}{s} late on the debug link; the rest scatter by 0.1--\SI{0.4}{ms}. On the crystal the core clock
+is $+9$, $+2$, $0$ and $-6$\,ppm; on the HSI PLL $+7600$ to $+7760$\,ppm. The crystal is right, and the bus firmware
+must switch to it before SYNC starts.
+
+\paragraph{SPI flash.} The fitted part is a BY25D16 (2\,MB). It does not answer the Winbond status-register and SFDP
+reads (\texttt{ff}); SR1 is 00. The whole flash reads blank in \SI{1.14}{s} at \SI{36}{MHz}. On the top sector an erase
+takes 37--\SI{39}{ms} and a \SI{256}{B} page program \SI{0.51}{ms}. The read-back is correct at 9 and \SI{36}{MHz}, and
+the sector is left erased. The 74HC595 shares SCK and MOSI; its OE\_N stayed high, so the NRST lines never moved.
+
+\paragraph{Pins.} Every test net is read with the internal pull-up, then with the pull-down. Each is driven against
+the other direction while all the others are read. A 1\,k or 10\,k external pull-up reads high against the internal
+pull-down, and a floating net follows the internal pull. All nets match the schematic except the USB data lines:
+\begin{itemize}
+  \item \textbf{Host port:} D$-$/D$+$ (PB6/PB7) stay low even with the pull-up. U5's steering diodes conduct into
+    VBUS\_HOST, which is unpowered behind the TPS2051C and loaded by its LED.
+  \item \textbf{USB-C port:} D$-$ and D$+$ follow each other, and VBUS\_DET pulls both low. This happens only while
+    VBUS\_C is low or floating. With VBUS\_DET driven high, pulling VBUS\_C up through \SI{22}{k\ohm}, the lines are
+    independent. A short would not depend on VBUS\_C, so the common node is U3's VBUS rail. To be confirmed by
+    enumeration with a cable.
+\end{itemize}
+
+\paragraph{Mix taps and +5V.} The ADC reads 1.552 and \SI{1.550}{V} on PA0 / PA1. The design value is
+VREF\,$\times$\,27/42 with VREF $=$ VDD\,$\times$\,27/37 $=$ \SI{2.403}{V}, i.e.\ \SI{1.545}{V}: VREF and both summing
+amps are at their DC point. The MCP6002 is supplied from \textbf{+5V} (\SI{47}{\ohm}), so +5V must be back-fed from
++3V3, most likely through the XC6206's body diode, which would put about \SI{2.7}{V} on the slots' 5\,V pins. Two
+follow-ups:
+\begin{itemize}
+  \item measure +5V with only the LinkE connected;
+  \item switch the LinkE's output off (\texttt{minichlink -t}) before the \SI{5}{V} tests, so the inrush and current
+    measurements see only the board.
+\end{itemize}
+
+\input{bp_bringup2}

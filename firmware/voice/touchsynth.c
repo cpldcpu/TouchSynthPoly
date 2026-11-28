@@ -17,6 +17,7 @@
 #include "synth.h"
 #include "dsp.h"
 #include "bus.h"
+#include "cal.h"
 
 void console_poll(void);
 
@@ -137,6 +138,7 @@ int main(void)
 	hw_init();
 	synth_init();
 #if BOARD_CARD
+	cal_init();                                     /* the stored loopback calibration (cal.c), applied */
 	bus_init();
 #endif
 
@@ -155,6 +157,15 @@ int main(void)
 		midi_poll();                                /* the card's bus runs in the control tick (bus.c) */
 #endif
 		console_poll();
+#if BOARD_CARD && HAS_CAL_RUN
+		if (cal_req && !cal_busy) {                 /* bus CALIBRATE (bus.c): run and store, STATUS shows busy */
+			uint8_t w = cal_req;
+			cal_busy = 1;
+			cal_req = 0;
+			cal_run(w, 0);
+			cal_save();
+		}
+#endif
 		stack_free_last = stack_free();
 	}
 }

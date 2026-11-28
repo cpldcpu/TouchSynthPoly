@@ -113,15 +113,36 @@
 #endif
 
 #define T        (FUNCONF_SYSTEM_CORE_CLOCK / 8000000)   /* 125 ns in SysTick (HCLK) ticks */
+#ifdef BP
+/* [2026-11-28] backplane: one SWIO line per slot (1 k pull-ups on the board), the bridge works on the slot chosen by
+   'W' (default slot 1); all eight are open drain, released, when not in use */
+static const struct { GPIO_TypeDef *gpio; uint8_t pin; } swio_pins[8] = {
+	{ GPIOA, 2 }, { GPIOA, 3 }, { GPIOA, 4 }, { GPIOA, 5 }, { GPIOA, 6 }, { GPIOA, 7 }, { GPIOB, 12 }, { GPIOB, 13 } };
+static GPIO_TypeDef *swio_gpio = GPIOA;
+static uint32_t swio_bit = 1u << 2;
+static uint8_t swio_slot = 1;
+#define SWIO_GPIO swio_gpio
+#define SWIO     swio_bit
+#define NRST     (1u << 12)                               /* only in the development board's 'N' path (not reached) */
+static void swio_cfg(int slot, uint32_t mode)            /* pin mode nibble of a slot's SWIO line */
+{
+	GPIO_TypeDef *g = swio_pins[slot - 1].gpio;
+	int p = swio_pins[slot - 1].pin;
+	volatile uint32_t *r = p < 8 ? &g->CFGLR : &g->CFGHR;
+	*r = (*r & ~(0xfu << (4 * (p & 7)))) | (mode << (4 * (p & 7)));
+}
+#else
+#define SWIO_GPIO GPIOB
 #define SWIO     (1u << 13)                               /* PB13 */
 #define NRST     (1u << 12)                               /* PB12 */
+#endif
 
 static uint32_t t_;                                       /* running deadline: the bit timing does not accumulate jitter */
 
 static inline uint32_t now(void) { return *(volatile uint32_t *)&SysTick->CNT; }
 static inline void until(uint32_t t) { while ((int32_t)(now() - t) < 0) ; }
-static inline void low_for(int n) { GPIOB->BCR = SWIO; t_ += n * T; until(t_); }
-static inline void rel_for(int n) { GPIOB->BSHR = SWIO; t_ += n * T; until(t_); }
+static inline void low_for(int n) { SWIO_GPIO->BCR = SWIO; t_ += n * T; until(t_); }
+static inline void rel_for(int n) { SWIO_GPIO->BSHR = SWIO; t_ += n * T; until(t_); }
 
 static void send_bits(uint32_t v, int n)
 {
@@ -156,11 +177,11 @@ static uint32_t swio_read(uint8_t reg)
 	frame_start((uint8_t)(((~reg) << 1) | 1));
 	for (int i = 0; i < 32; i++) {
 		uint32_t t0 = t_;
-		GPIOB->BCR = SWIO;
+		SWIO_GPIO->BCR = SWIO;
 		t_ = t0 + T;      until(t_);
-		GPIOB->BSHR = SWIO;
+		SWIO_GPIO->BSHR = SWIO;
 		t_ = t0 + 5 * T;  until(t_);
-		v = (v << 1) | ((GPIOB->INDR & SWIO) ? 1 : 0);
+		v = (v << 1) | ((SWIO_GPIO->INDR & SWIO) ? 1 : 0);
 		t_ = t0 + 11 * T; until(t_);
 	}
 	rel_for(18);
@@ -170,11 +191,48 @@ static uint32_t swio_read(uint8_t reg)
 
 static void swio_line_reset(void)                         /* about 8 us low, then idle (PicoRVD's reset) */
 {
-	GPIOB->BCR = SWIO;
+	SWIO_GPIO->BCR = SWIO;
 	Delay_Us(8);
-	GPIOB->BSHR = SWIO;
+	SWIO_GPIO->BSHR = SWIO;
 	Delay_Us(100);
 }
+
+#ifdef BP
+/* ------------------------------------------------------------------ [2026-11-28] backplane: NRST through the 74HC595
+   (backplane.md 3.5): SPI1 remap 1 (PB3 SCK, PB5 MOSI; PB4 MISO and PA15 CS_N belong to the SPI flash, kept
+   deselected), RCLK = PC13, OE_N = PC14 (10 k pull-up: outputs off until the firmware drives it). Bit k - 1 of the
+   byte = slot k's NRST (QA = slot 1, sent last: SPI MSB first); 1 = released (the card runs), 0 = held in reset. */
+static uint8_t sr_state;
+
+static void sr_write(uint8_t v)
+{
+	while (!(SPI1->STATR & SPI_STATR_TXE)) ;
+	SPI1->DATAR = v;
+	while (!(SPI1->STATR & SPI_STATR_RXNE)) ;
+	(void)SPI1->DATAR;
+	while (SPI1->STATR & SPI_STATR_BSY) ;
+	GPIOC->BSHR = 1u << 13;                               /* RCLK: the outputs take the shift register */
+	__asm__ volatile ("nop; nop; nop; nop; nop; nop; nop; nop");
+	GPIOC->BCR = 1u << 13;
+	sr_state = v;
+}
+
+static void sr_init(void)
+{
+	RCC->APB2PCENR |= RCC_APB2Periph_GPIOC | RCC_APB2Periph_SPI1;
+	AFIO->PCFR1 |= AFIO_PCFR1_SPI1_REMAP;
+	GPIOA->BSHR = 1u << 15;                               /* flash CS_N high: push-pull */
+	GPIOA->CFGHR = (GPIOA->CFGHR & ~(0xfu << 28)) | (0x3u << 28);
+	GPIOB->CFGLR = (GPIOB->CFGLR & ~(0xfffu << 12)) | (0xbu << 12) | (0x4u << 16) | (0xbu << 20);   /* PB3 AF, PB4 in, PB5 AF */
+	GPIOC->BSHR = 1u << 14;                               /* OE_N high (off), RCLK low: push-pull 2 MHz */
+	GPIOC->BCR = 1u << 13;
+	GPIOC->CFGHR = (GPIOC->CFGHR & ~(0xffu << 20)) | (0x2u << 20) | (0x2u << 24);
+	SPI1->CTLR1 = SPI_CTLR1_MSTR | SPI_CTLR1_SSM | SPI_CTLR1_SSI | (5 << 3);   /* mode 0, 144 MHz / 64 = 2.25 MHz */
+	SPI1->CTLR1 |= SPI_CTLR1_SPE;
+	sr_write(0x00);                                       /* every card held in reset (bus.md 6) */
+	GPIOC->BCR = 1u << 14;                                /* OE_N low: the outputs drive the slots' NRST */
+}
+#endif
 
 static void idle(void);                                   /* the main loop's background work (load generator) */
 
@@ -386,6 +444,16 @@ enum { EN_WAIT, EN_PROBE, EN_ASSIGN, EN_RUN, EN_EMPTY };
 static volatile uint8_t en_state, en_config, card, assigned;   /* assigned: an ASSIGN is outstanding */
 static uint16_t en_t;
 static uint8_t card_hello[11];                            /* uid 8, firmware version 2, capabilities 1 */
+#ifdef BP
+/* [2026-11-28] backplane: the slot being enumerated (0-7 = slot 1-8, address = slot - 1), the slots that answered,
+   their HELLO (uid, firmware, capabilities), en_mask: the slots this enumeration covers (0xFF: all, 'n'), en_hold:
+   how long they are held in reset (ms). A card restarted over SWIO (the bridge wrote a debug register on its line) is
+   unaddressed again behind the controller's back: its slot leaves 'cards', and 'N' enumerates every slot outside
+   'cards' together with the requested one, so that never two unaddressed cards are out of reset at once (both would
+   take the same ASSIGN and answer on top of each other: seen 2026-11-28). */
+static volatile uint8_t en_slot, cards, en_mask = 0xFF, en_hold = 20;
+static uint8_t slot_hello[8][11];
+#endif
 
 /* Voices (bus.md 5.1): voice 0 is the card; with 'V' n > 1 the voices 1 ... n - 1 are virtual (load tests: their
    packets go out as for real cards, nobody answers). One poly part over the voices (midi.md 2: the same note's
@@ -436,6 +504,26 @@ static void rx_packet(void)
 	memcpy(rep, rx_pkt, rx_n - 1);
 	rep_len = rx_n - 1;
 	rep_seq++;
+#ifdef BP
+	if (rx_pkt[1] == M_HELLO && rx_n >= 14) {             /* address = slot - 1 */
+		uint8_t src = rx_pkt[0] & 7;
+		st.hellos++;
+		memcpy(slot_hello[src], rx_pkt + 2, sizeof card_hello);
+		if (src == 0)
+			memcpy(card_hello, rx_pkt + 2, sizeof card_hello);
+		if (assigned && en_state == EN_ASSIGN && src == en_slot) {
+			cards |= 1u << src;
+			en_state = EN_PROBE;                          /* = this slot is done (enum_step moves on) */
+			en_t = 0;
+			if (src == 0)
+				for (int i = 0; i < 4; i++)
+					slot_preset[0][i] = 0xFF;
+		}
+		assigned = 0;
+		req_left = 0;
+	}
+	if (0)
+#endif
 	if (rx_pkt[1] == M_HELLO && rx_n >= 14) {
 		memcpy(card_hello, rx_pkt + 2, sizeof card_hello);
 		st.hellos++;
@@ -501,6 +589,58 @@ static int enum_step(uint8_t *o)
 	if (pc_req || req_left)
 		return n;
 	uint8_t a = 0;
+#ifdef BP
+	/* [2026-11-28] backplane (bus.md 6): EN_WAIT holds every card in reset for 20 ms, then releases slot 1;
+	   EN_ASSIGN: from 120 ms after the release ASSIGN (slot - 1) to dst 0x00 every 10 ms, up to 420 ms (empty
+	   slot); EN_PROBE: the slot is done (HELLO or empty), release the next one; after slot 8: CONFIG, RUN. Released
+	   slots stay released. No ASSIGN while running: a card reset or flashed over SWIO is found again by 'N' / 'n'. */
+	switch (en_state) {
+	case EN_WAIT:
+		if (en_t == 1) {
+			sr_write(sr_state & ~en_mask);                /* the slots of this enumeration held in reset */
+			cards &= ~en_mask;
+			card = cards & 1;
+			en_slot = 0;
+			while (en_slot < 7 && !(en_mask >> en_slot & 1))
+				en_slot++;
+		} else if (en_t >= en_hold) {
+			sr_write(sr_state | 1u << en_slot);
+			en_state = EN_ASSIGN;
+			en_t = 0;
+		}
+		break;
+	case EN_ASSIGN:
+		if (en_t >= 420) {
+			en_state = EN_PROBE;                          /* empty slot */
+			en_t = 0;
+		} else if (en_t >= 120 && en_t % 10 == 0) {
+			a = en_slot;
+			n += message(o + n, 0x00, M_ASSIGN, -1, &a, 1, 0);
+			req_left = 5;
+			assigned = 1;
+		}
+		break;
+	case EN_PROBE: {
+		int k = en_slot + 1;                              /* the next slot of this enumeration */
+		while (k <= 7 && !(en_mask >> k & 1))
+			k++;
+		if (k > 7) {
+			card = cards & 1;                             /* voice 0 = slot 1 */
+			en_config = 1;
+			en_state = EN_RUN;
+		} else {
+			en_slot = k;
+			sr_write(sr_state | 1u << en_slot);
+			en_state = EN_ASSIGN;
+		}
+		en_t = 0;
+		break;
+	}
+	default:
+		break;
+	}
+	return n;
+#endif
 	switch (en_state) {
 	case EN_WAIT:                                         /* the card needs 100 ms of SYNC for its HSI trim */
 		if (en_t >= 120) {
@@ -644,6 +784,16 @@ static int refresh_step(uint8_t *o, uint16_t f, int room)   /* frame interrupt: 
 
 /* ------------------------------------------------------------------ frame interrupt */
 #define MARK_W 200                                        /* marker pulse, us (normal: 500) */
+/* [2026-11-28] SYNC high time, us ('Y'): 500 = the 50 % square; a short pulse (a few us) lets the two edges cancel
+   in the audio band (bringup_backplane.md: SYNC in the left channel). The cards use the rising edge only. The
+   marker is then twice as long instead of 200 us. */
+#ifdef BP
+static volatile uint16_t sync_w = 2;                     /* backplane: a 2 us pulse (the square's edges put 1 / 3 / 5 kHz
+                                                            into the left line out at -82 dBFS; 2 us: at the noise floor) */
+#else
+static volatile uint16_t sync_w = 500;
+#endif
+#define MARK_PW (sync_w > MARK_W ? MARK_W : 2 * sync_w)
 static uint8_t fbuf[BUDGET + 100];
 
 static int drain(queue_t *x, int n, int first, int budget, uint16_t f)   /* units from x into fbuf up to budget */
@@ -687,14 +837,19 @@ void TIM1_UP_IRQHandler(void)
 	uint16_t f = ++frame;
 	if (lat > ld.irq_max && lat < 500)
 		ld.irq_max = lat;
-	TIM1->CH1CVR = (mark_mode == 1 && (uint16_t)(f + 1) == mark_frame) ? MARK_W : 500;   /* preload: frame f + 1 */
-	if (gap_req) {                                        /* SYNC low from now on: the next gap_req edges are missing */
-		TIM1->CHCTLR1 = TIM_OC1M_2 | TIM_OC1PE;           /* OC1M = 100: forced inactive */
-		gap_left = gap_req + 1;
+	/* [2026-11-28] SYNC gap test through the preload: a compare value of 0 = no pulse in that frame (PWM mode 1 stays
+	   on). Before, OC1 was forced inactive and PWM mode restored in this interrupt, about 2 us after the update: with a
+	   short SYNC pulse ('Y') that pulse was already over and one more edge was lost (bustest sync: gaps 4 / 41). */
+	uint16_t ccr = (mark_mode == 1 && (uint16_t)(f + 1) == mark_frame) ? MARK_PW : sync_w;
+	if (gap_req) {                                        /* the next gap_req edges are missing (frames f + 1 ...) */
+		gap_left = gap_req;
 		gap_req = 0;
-	} else if (gap_left && !--gap_left) {
-		TIM1->CHCTLR1 = TIM_OC1M_2 | TIM_OC1M_1 | TIM_OC1PE;   /* PWM mode 1 again: the edge comes ~2 us late */
 	}
+	if (gap_left) {
+		gap_left--;
+		ccr = 0;
+	}
+	TIM1->CH1CVR = ccr;                                   /* preload: frame f + 1 */
 	rx_poll();
 	refresh_due();
 	if (DMA1_Channel2->CNTR) {                            /* the last frame's bytes are still going out */
@@ -823,7 +978,7 @@ static void mark(uint16_t fx)
 	if (mark_mode == 1) {
 		mark_frame = fx;
 	} else if (mark_mode == 2) {                          /* the next frame transmits: its preload is set now */
-		TIM1->CH1CVR = MARK_W;
+		TIM1->CH1CVR = MARK_PW;
 	}
 }
 
@@ -994,6 +1149,8 @@ static void midi_msg(uint8_t status, const uint8_t *d, uint8_t lead)
 	} else if (ty == 0xB0) {
 		if (d[0] == 1) ctrl_put(M_CTRL, pm, pv, 1, d[1] * 129, lead);
 		else if (d[0] == 11) ctrl_put(M_CTRL, pm, pv, 3, d[1] * 129, lead);
+		else if (d[0] == 10)                         /* pan: 64 -> 8192 (card centre), 127 -> 16382 (hard right) */
+			ctrl_put(M_CTRL, pm, pv, 6, d[1] <= 64 ? d[1] * 128 : 8192 + (d[1] - 64) * 130, lead);
 		else if (d[0] == 7) ctrl_put(M_PARAM, pm, pv, 47, d[1], lead);
 		else if (d[0] == 71) ctrl_put(M_PARAM, pm, pv, 33, d[1] * 2, lead);
 		else if (d[0] == 74) ctrl_put(M_PARAM, pm, pv, 32, d[1] * 20, lead);
@@ -1278,6 +1435,11 @@ static __attribute__((noinline)) void status_line(void)
 	                 "hellos %lu voices %u vflags %u gen %u\n", frame, en_state, card, h[3], h[2], h[1], h[0], h[7],
 	                 h[6], h[5], h[4], h[8] | h[9] << 8, h[10], cfg_d, cfg_l, st.tx_over, st.fifo_late, st.sent,
 	                 st.rx_bytes, st.replies, st.rx_crc, st.rx_framing, st.hellos, n_voices, v_flags, gen.on);
+#ifdef BP
+	n--;                                                  /* [2026-11-28] backplane: before the '\n' */
+	n += snprintf(s + n, sizeof s - n, " cards %u slot %u swio %u nrst %u\n", cards, en_slot + 1, swio_slot,
+	              sr_state);
+#endif
 	put_line(s, n);
 }
 
@@ -1478,7 +1640,13 @@ static __attribute__((noinline)) void bus_command(int c)
 			idle();
 		uint8_t seq = rep_seq;
 		req_left = 7;
+#ifdef BP
+		/* [2026-11-28] backplane: to the card in slot 'W' (address slot - 1); to the unaddressed card if that slot
+		   has none */
+		put((cards >> (swio_slot - 1)) & 1 ? 1u << (swio_slot - 1) : 0x00, M_REQUEST, -1, p, 2, 0);
+#else
 		put(card ? 0x01 : 0x00, M_REQUEST, -1, p, 2, 0);
+#endif
 		while (rep_seq == seq && req_left)
 			idle();
 		pc_req = 0;
@@ -1515,6 +1683,19 @@ static __attribute__((noinline)) void bus_command(int c)
 		                                                     drives it: n > 0: push-pull low for n ms, then push-pull
 		                                                     high; 0: released (open drain) -> '+' */
 		int n = uart_getc();
+#ifdef BP
+		/* [2026-11-28] backplane: slot 'W' and every slot outside 'cards' (empty, or its card unaddressed after a
+		   restart over SWIO) held in reset for n ms (at least 20) through the 74HC595, then enumerated one by one
+		   (address = slot - 1); the known cards in the other slots keep running */
+		while (req_left)
+			idle();
+		en_mask = (1u << (swio_slot - 1)) | (uint8_t)~cards;
+		en_hold = n < 20 ? 20 : n;
+		en_t = 0;
+		en_state = EN_WAIT;
+		uart_putc('+');
+		return;
+#endif
 		if (n) {
 			GPIOB->BSHR = NRST << 16;
 			GPIOB->CFGHR = (GPIOB->CFGHR & ~(0xfu << 16)) | (0x3 << 16);   /* push-pull 50 MHz, low */
@@ -1525,7 +1706,46 @@ static __attribute__((noinline)) void bus_command(int c)
 			GPIOB->CFGHR = (GPIOB->CFGHR & ~(0xfu << 16)) | (0x7 << 16);   /* open drain, released */
 		}
 		uart_putc('+');
+	} else if (c == 'Y') {                                /* [2026-11-28] SYNC high time w u16 (us, 1-500) -> '+' */
+		int w = get16();
+		if (w >= 1 && w <= 500) {
+			sync_w = w;
+			uart_putc('+');
+		} else {
+			uart_putc('-');
+		}
+	} else if (c == 'K') {                                /* [2026-11-28] SYNC (PA8) output speed: 1 10 MHz, 2 2 MHz,
+		                                                     3 50 MHz (default) -> '+': slower edges against the SYNC
+		                                                     line in the backplane's audio (bringup_backplane.md) */
+		int k = uart_getc();
+		if (k >= 1 && k <= 3) {
+			GPIOA->CFGHR = (GPIOA->CFGHR & ~0xfu) | 0x8 | k;
+			uart_putc('+');
+		} else {
+			uart_putc('-');
+		}
+	} else if (c == 'W') {                                /* [2026-11-28] backplane: SWIO bridge and 'N' on slot k
+		                                                     (1-8) -> '+'; other builds: '-' */
+		int k = uart_getc();
+#ifdef BP
+		if (k >= 1 && k <= 8) {
+			SWIO_GPIO->BSHR = SWIO;                       /* the old line released (it is open drain) */
+			swio_slot = k;
+			swio_gpio = swio_pins[k - 1].gpio;
+			swio_bit = 1u << swio_pins[k - 1].pin;
+			uart_putc('+');
+		} else {
+			uart_putc('-');
+		}
+#else
+		(void)k;
+		uart_putc('-');
+#endif
 	} else if (c == 'n') {
+#ifdef BP
+		en_mask = 0xFF;                                   /* every card back to reset, slot by slot again */
+		en_hold = 20;
+#endif
 		card = 0;
 		en_t = 0;
 		en_state = EN_WAIT;
@@ -1624,9 +1844,19 @@ static void hw_init(void)
 	                  RCC_APB2Periph_TIM1;
 	/* PA8 TIM1 CH1 and PA9 USART1 TX: AF push-pull 50 MHz; PA10 USART1 RX: floating input */
 	GPIOA->CFGHR = (GPIOA->CFGHR & ~0xfffu) | 0xb | (0xb << 4) | (0x4 << 8);
+#ifdef BP
+	/* [2026-11-28] backplane: the eight SWIO lines open drain 50 MHz, released; NRST through the 74HC595 (all held
+	   in reset until the enumeration releases them slot by slot) */
+	for (int k = 1; k <= 8; k++) {
+		swio_pins[k - 1].gpio->BSHR = 1u << swio_pins[k - 1].pin;
+		swio_cfg(k, 0x7);
+	}
+	sr_init();
+#else
 	/* PB12 NRST, PB13 SWIO: open drain 50 MHz, released */
 	GPIOB->BSHR = SWIO | NRST;
 	GPIOB->CFGHR = (GPIOB->CFGHR & ~(0xffu << 16)) | (0x7 << 16) | (0x7 << 20);
+#endif
 
 	USART1->BRR = FUNCONF_SYSTEM_CORE_CLOCK / 115200;     /* APB2 = HCLK */
 	USART1->CTLR1 = USART_CTLR1_UE | USART_CTLR1_TE | USART_CTLR1_RE;
@@ -1656,7 +1886,7 @@ static void hw_init(void)
 
 	TIM1->PSC = FUNCONF_SYSTEM_CORE_CLOCK / 1000000 - 1;  /* 1 MHz */
 	TIM1->ATRLR = 999;                                    /* 1 kHz */
-	TIM1->CH1CVR = 500;
+	TIM1->CH1CVR = sync_w;
 	TIM1->CHCTLR1 = TIM_OC1M_2 | TIM_OC1M_1 | TIM_OC1PE;  /* PWM mode 1: high from the update (frame start) */
 	TIM1->CCER = TIM_CC1E;
 	TIM1->BDTR = TIM_MOE;
@@ -1720,6 +1950,11 @@ int main(void)
 			for (int i = 0; i < 4; i++)
 				v |= (uint32_t)uart_getc() << (8 * i);
 			swio_write(reg, v);
+#ifdef BP
+			cards &= ~(1u << (swio_slot - 1));            /* a debugger works on this card: it may restart unaddressed */
+			if (swio_slot == 1)
+				card = 0;
+#endif
 			uart_putc('+');
 		} else if (c == 'r') {
 			uint32_t v = swio_read((uint8_t)uart_getc());
@@ -1773,11 +2008,18 @@ int main(void)
 			RCC->APB2PRSTR = RCC->APB1PRSTR = RCC->AHBRSTR = 0;
 			((void (*)(void))0x1FFF8000)();
 		} else if (c == 'x') {                    /* bench check (not Ardulink): SWIO level released, then with pull-up */
-			int open = (GPIOB->INDR & SWIO) ? '1' : '0';
+			int open = (SWIO_GPIO->INDR & SWIO) ? '1' : '0';
+#ifdef BP
+			swio_cfg(swio_slot, 0x8);                     /* input with pull-up (OUTDR = 1) */
+			Delay_Us(200);
+			int pulled = (SWIO_GPIO->INDR & SWIO) ? '1' : '0';
+			swio_cfg(swio_slot, 0x7);                     /* back to open drain */
+#else
 			GPIOB->CFGHR = (GPIOB->CFGHR & ~(0xfu << 20)) | (0x8 << 20);   /* input with pull-up (OUTDR = 1) */
 			Delay_Us(200);
 			int pulled = (GPIOB->INDR & SWIO) ? '1' : '0';
 			GPIOB->CFGHR = (GPIOB->CFGHR & ~(0xfu << 20)) | (0x7 << 20);   /* back to open drain */
+#endif
 			uart_putc(open);
 			uart_putc(pulled);
 		} else {

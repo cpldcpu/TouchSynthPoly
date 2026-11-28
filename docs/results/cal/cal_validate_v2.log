@@ -1,0 +1,114 @@
+# cal_validate 2026-11-28 14:58
+## run 0
+Interface Setup
+Terminal started
+
+cal trim: step 119 mV at 64, -131 mV at 192 -> code 125, residual 0.9 mV
+cal cut: code 800: 181 Hz
+cal cut: code 1200: 378 Hz
+cal cut: code 1600: 789 Hz
+cal cut: code 2000: 1645 Hz
+cal cut: code 2400: 3391 Hz
+cal cut: code 2800: 6856 Hz
+cal cut: code 3200: 8949 Hz
+cal cut: 6 knots in force (ceiling at 8949 Hz); check at 2200: 33 tenths cent
+cal res: self-oscillation from CV_RES 2465 (at CV_CUT 2000)
+cal pan 0: R share 0.489, correction +15 -> offset 15
+cal pan 1: R share 0.499, correction +0 -> offset 15
+cal: done f of f in 5939 ms
+cal save 0
+ok
+cal valid f (1 trim, 2 cut, 4 res, 8 pan), runs 1, last 5939 ms
+cal trim 125 (residual -9 tenths mV), pan offset 15, res threshold 2465
+cal cut: 6 knots, ceiling 8949 Hz, check 33 tenths cent; (code, units): 800 590 1200 861 1600 1133 2000 1404 2400 1671 2800 1931 3200 2029
+ok
+## run 1
+cal trim: step 120 mV at 64, -131 mV at 192 -> code 125, residual 0.7 mV
+cal cut: code 800: 242 Hz
+cal cut: code 1200: 378 Hz
+cal cut: code 1600: 790 Hz
+cal cut: code 2000: 1645 Hz
+cal cut: code 2400: 3393 Hz
+cal cut: code 2800: 6861 Hz
+cal cut: code 3200: 8945 Hz
+cal cut: 6 knots in force (ceiling at 8945 Hz); check at 2200: 40 tenths cent
+cal res: self-oscillation from CV_RES 2465 (at CV_CUT 2000)
+cal pan 0: R share 0.499, correction +1 -> offset 16
+cal: done f of f in 5602 ms
+cal save 0
+ok
+cal valid f (1 trim, 2 cut, 4 res, 8 pan), runs 2, last 5602 ms
+cal trim 125 (residual -7 tenths mV), pan offset 16, res threshold 2465
+cal cut: 6 knots, ceiling 8945 Hz, check 40 tenths cent; (code, units): 800 697 1200 861 1600 1133 2000 1404 2400 1671 2800 1931 3200 2029
+ok
+## run 2
+cal trim: step 119 mV at 64, -131 mV at 192 -> code 125, residual -1.4 mV
+cal cut: code 800: 181 Hz
+cal cut: code 1200: 378 Hz
+cal cut: code 1600: 790 Hz
+cal cut: code 2000: 1645 Hz
+cal cut: code 2400: 3394 Hz
+cal cut: code 2800: 6862 Hz
+cal cut: code 3200: 8951 Hz
+cal cut: 6 knots in force (ceiling at 8951 Hz); check at 2200: 32 tenths cent
+cal res: self-oscillation from CV_RES 2465 (at CV_CUT 2000)
+cal pan 0: R share 0.500, correction -1 -> offset 15
+cal: done f of f in 5594 ms
+cal save 0
+ok
+cal valid f (1 trim, 2 cut, 4 res, 8 pan), runs 3, last 5594 ms
+cal trim 125 (residual -14 tenths mV), pan offset 15, res threshold 2465
+cal cut: 6 knots, ceiling 8951 Hz, check 32 tenths cent; (code, units): 800 590 1200 861 1600 1133 2000 1404 2400 1671 2800 1931 3200 2029
+ok
+## cutoff law: target -3 dB cutoff, CV_CUT, self-oscillation measured / expected, error
+cut    50 Hz: code 552: no frequency
+cut    70 Hz: code  735:    161.5 Hz /    160.9 Hz:   +6.5 cent
+cut   100 Hz: code  928:    229.7 Hz /    229.9 Hz:   -1.1 cent
+cut   150 Hz: code 1150:    345.3 Hz /    344.8 Hz:   +2.6 cent
+cut   200 Hz: code 1306:    460.2 Hz /    459.7 Hz:   +1.9 cent
+cut   300 Hz: code 1526:    689.8 Hz /    689.6 Hz:   +0.6 cent
+cut   400 Hz: code 1683:    920.9 Hz /    919.4 Hz:   +2.8 cent
+cut   600 Hz: code 1904:   1381.0 Hz /   1379.1 Hz:   +2.4 cent
+cut   800 Hz: code 2061:   1839.6 Hz /   1838.8 Hz:   +0.8 cent
+cut  1200 Hz: code 2286:   2766.3 Hz /   2758.2 Hz:   +5.1 cent
+cut  1600 Hz: code 2446:   3684.4 Hz /   3677.6 Hz:   +3.2 cent
+cut  2000 Hz: code 2572:   4607.5 Hz /   4597.0 Hz:   +3.9 cent
+cut  2500 Hz: code 2700:   5768.2 Hz /   5746.3 Hz:   +6.6 cent
+cut  3000 Hz: code 2800:   6861.4 Hz /   6895.5 Hz:   -8.6 cent
+cut  3500 Hz: code 2800:   6862.0 Hz /   8044.8 Hz: -275.3 cent
+cut  5000 Hz: code 2800:   6862.5 Hz /  11492.5 Hz: -892.7 cent
+## resonance threshold
+resthr: CV_RES 2586 at CV_CUT 1200
+ok
+resthr: CV_RES 2465 at CV_CUT 2000
+ok
+resthr: CV_RES 2253 at CV_CUT 2800
+ok
+CV_CUT 1200, CV_RES 2341 (0.95 x threshold 2465): 6 mV rms (silent)
+CV_CUT 1200, CV_RES 2588 (1.05 x threshold 2465): 68 mV rms (oscillates)
+CV_CUT 2000, CV_RES 2341 (0.95 x threshold 2465): 6 mV rms (silent)
+CV_CUT 2000, CV_RES 2588 (1.05 x threshold 2465): 110 mV rms (oscillates)
+CV_CUT 2800, CV_RES 2341 (0.95 x threshold 2465): 102 mV rms (oscillates)
+CV_CUT 2800, CV_RES 2588 (1.05 x threshold 2465): 176 mV rms (oscillates)
+## VCA trim: opening step at VCAOUT with the stored trim
+VCA 0 -> 1000: +2.7 mV
+VCA 0 -> 2000: +5.4 mV
+VCA 0 -> 4095: +10.7 mV
+## after a reset
+Interface Setup
+Terminal started
+
+cal valid f (1 trim, 2 cut, 4 res, 8 pan), runs 3, last 5594 ms
+cal trim 125 (residual -14 tenths mV), pan offset 15, res threshold 2465
+cal cut: 6 knots, ceiling 8951 Hz, check 32 tenths cent; (code, units): 800 590 1200 861 1600 1133 2000 1404 2400 1671 2800 1931 3200 2029
+ok
+preset 0 init tune -1 manual 0
+ticks 1471 stack_free 440
+rx 0 bytes, 0 errors
+cv amp 2000 cut 0 res 0 vca 0 trim 125
+pan 64 offset 15
+ok
+## pan centre (scope)
+offset   15: R share 0.4980, steering offset -0.20 mV (gain L/R +0.42 dB)
+offset    0: R share 0.4883, steering offset -1.21 mV (gain L/R +0.42 dB)
+# done 15:00

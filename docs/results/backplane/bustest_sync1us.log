@@ -1,0 +1,27 @@
+SYNC   1 us, slot 1: state synced, hsitrim 16, ppm -456; in 1 s: glitches 0, slips 0, sync_gaps 0, late_ticks 0, crc 0, framing 0, underruns 0
+SYNC   1 us, slot 2: state synced, hsitrim 16, ppm -416; in 1 s: glitches 0, slips 0, sync_gaps 0, late_ticks 0, crc 0, framing 0, underruns 0
+PASS enumeration: controller enum state 3 (3 = run), card 1, uid fa97abcd-6286bc22
+PASS HELLO: {'src': 0, 'uid': 'fa97abcd-6286bc22', 'fw': 3, 'caps': 0}
+PASS STATUS: {'src': 0, 'flags': 3, 'hsitrim': 16, 'ppm': -899, 'crc': 0, 'late': 0, 'slips': 0, 'late_ticks': 0, 'underruns': 0, 'load': 4, 'state': 
+PASS program change: card preset 23, slot 0
+PASS note on / off: gate after NOTE_ON 1, after NOTE_OFF 0; {'packets': 42, 'crc': 0, 'late': 0, 'other': 0}
+PASS phrase: {'packets': 789, 'crc': 0, 'late': 0, 'far': 0, 'qfull': 0, 'slips': 0, 'other': 0}
+PASS patch slots: presets 23 10 0 23, slots 0 1 2 0
+PASS modal strikes: {'underruns': 0, 'late_ticks': 0}, tick_run_max 28473 cycles
+PASS CTRL / PARAM: pitch (1/256 semitone) 15360 -> bend up 15871, down 14848, centre 15360; 'other' +0 for PARAM 32 / 33 and CTRL 1, +1 for PARAM 60
+PASS CRC rejection: corrupted NOTE_ON: crc +1, gate 0; intact: gate 1
+PASS damaged packet: {'crc': 0, 'framing': 1}, gate 0
+PASS VOICE_STATE repair: gate 0 after the lost NOTE_ON, 1 after the refresh; {'crc': 1, 'repairs': 1}
+PASS late / far events: {'late': 1, 'far': 1}, gate 1 (late NOTE_ON runs at once), 1 (far NOTE_OFF dropped)
+PASS CONFIG: D 6 then 4
+FAIL SYNC gap of 3 frames: {'sync_gaps': 4, 'slips': 0, 'glitches': 0, 'crc': 0}, state during the gap: None, after: synced
+FAIL SYNC gap of 40 frames: {'sync_gaps': 41, 'slips': 0, 'glitches': 0, 'crc': 0}, state during the gap: lost, after: synced
+SYNC 500 us, slot 2: state synced, hsitrim 16, ppm -896; in 1 s: glitches 0, slips 0, sync_gaps 0, late_ticks 0, crc 0, framing 0, underruns 0
+Image written.
+SYNC 500 us, slot 2: state synced, hsitrim 16, ppm -648; in 1 s: glitches 0, slips 0, sync_gaps 0, late_ticks 0, crc 0, framing 0, underruns 0
+PASS SYNC gap of 3 frames: {'sync_gaps': 3, 'slips': 0, 'glitches': 0, 'crc': 0}, state during the gap: None, after: synced
+PASS SYNC gap of 40 frames: {'sync_gaps': 40, 'slips': 0, 'glitches': 0, 'crc': 0}, state during the gap: lost, after: synced
+SYNC   1 us, slot 2: state synced, hsitrim 16, ppm -867; in 1 s: glitches 0, slips 0, sync_gaps 0, late_ticks 0, crc 0, framing 0, underruns 0
+PASS SYNC gap of 3 frames: {'sync_gaps': 3, 'slips': 0, 'glitches': 0, 'crc': 0}, state during the gap: None, after: synced
+PASS SYNC gap of 40 frames: {'sync_gaps': 40, 'slips': 0, 'glitches': 0, 'crc': 0}, state during the gap: lost, after: synced
+SYNC 500 us, slot 2: state synced, hsitrim 16, ppm -918; in 1 s: glitches 0, slips 0, sync_gaps 0, late_ticks 0, crc 0, framing 0, underruns 0

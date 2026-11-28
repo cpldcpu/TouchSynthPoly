@@ -1,0 +1,29 @@
+--- enum
+PASS enumeration: controller enum state 3 (3 = run), card 1, uid fa97abcd-6286bc22
+PASS HELLO: {'src': 0, 'uid': 'fa97abcd-6286bc22', 'fw': 3, 'caps': 0}
+PASS STATUS: {'src': 0, 'flags': 3, 'hsitrim': 17, 'ppm': 901, 'crc': 0, 'late': 0, 'slips': 0, 'late_ticks': 0, 'underruns': 0, 'load': 3, 'state': 'synced'}
+--- notes
+PASS program change: card preset 23, slot 2
+PASS note on / off: gate after NOTE_ON 1, after NOTE_OFF 0; {'packets': 40, 'crc': 0, 'late': 0, 'other': 0}
+PASS phrase: {'packets': 790, 'crc': 0, 'late': 0, 'far': 0, 'qfull': 0, 'slips': 0, 'other': 0}
+--- patch
+PASS patch slots: presets 23 10 0 23, slots 2 3 0 2
+PASS modal strikes: {'underruns': 0, 'late_ticks': 0}, tick_run_max 28460 cycles
+--- ctrl
+PASS CTRL / PARAM: pitch (1/256 semitone) 15360 -> bend up 15871, down 14848, centre 15360; 'other' +0 for PARAM 32 / 33 and CTRL 1, +1 for PARAM 60
+--- crc
+PASS CRC rejection: corrupted NOTE_ON: crc +1, gate 0; intact: gate 1
+PASS damaged packet: {'crc': 0, 'framing': 1}, gate 0
+--- repair
+PASS VOICE_STATE repair: gate 0 after the lost NOTE_ON, 1 after the refresh; {'crc': 1, 'repairs': 1}
+--- late
+PASS late / far events: {'late': 1, 'far': 1}, gate 1 (late NOTE_ON runs at once), 1 (far NOTE_OFF dropped)
+--- config
+PASS CONFIG: D 6 then 4
+--- sync
+PASS SYNC gap of 3 frames: {'sync_gaps': 3, 'slips': 0, 'glitches': 0, 'crc': 0}, state during the gap: None, after: synced
+PASS SYNC gap of 40 frames: {'sync_gaps': 40, 'slips': 0, 'glitches': 0, 'crc': 0}, state during the gap: lost, after: synced
+--- counters
+controller: {'frame': 2489, 'enum': 3, 'card': 1, 'uid': 'fa97abcd-6286bc22', 'fw': 3, 'caps': 0, 'D': 4, 'L': 2, 'tx_over': 0, 'fifo_late': 0, 'sent': 104, 'rx': 2103, 'replies': 38, 'rx_crc': 0, 'rx_framing': 0, 'hellos': 2, 'voices': 1, 'vflags': 0, 'gen': 0}
+card STATUS: {'src': 0, 'flags': 3, 'hsitrim': 17, 'ppm': 707, 'crc': 2, 'late': 1, 'slips': 0, 'late_ticks': 1, 'underruns': 0, 'load': 25, 'state': 'synced'}
+card COUNTERS: {'rx_bytes': 35111, 'packets': 51444, 'crc': 2, 'framing': 1, 'uart': 0, 'late': 1, 'far': 1, 'qfull': 0, 'slips': 0, 'late_ticks': 1, 'underruns': 0, 'sync_gaps': 43, 'repairs': 1, 'replies': 39, 'other': 1, 'glitches': 5, 'frame': 2502, 'tick_run_max': 28460, 'stack_free': 484, 'gate': 0, 'preset': 23, 'slot': 2, 'delay': 4, 'pitch': 15823, 'fill_max': 21412, 'slack_min': 172, 'parse_avg': 1050, 'parse_max': 4815, 'rx_max': 35, 'foreign': 99, 'tick_core_max': 28460, 'src': 0}

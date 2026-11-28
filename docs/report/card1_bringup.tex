@@ -1,0 +1,201 @@
+% Voice card 1 bring-up (2026-11-28); Markdown version: docs/bringup_card1.md, data: docs/results/card1/
+\subsection{Voice card 1: bring-up}\label{sec:card1}
+The first voice card (rev 0.1, silkscreen 2026-10-20) went on the bench on 2026-11-28 (Figure~\ref{fig:card1photo}).
+This starts stage V2 (Table~\ref{tab:vstages}): one card at \SI{5}{V}, powered and programmed by a WCH-LinkE on its
+SWIO header, played from the SWIO console, line out L and R on the oscilloscope. The bus, the backplane and the bench
+controller were not connected. Table~\ref{tab:card1} summarises the results.
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=0.62\textwidth]{card1_photo.jpg}
+\caption{Voice card 1 on the bench: the WCH-LinkE on the SWIO header (back left, the power LED lit), the oscilloscope
+on the line out L, R, GND (right). The 2\,$\times$\,8 bus header is not fitted.}\label{fig:card1photo}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Voice card 1 bring-up results (2026-11-28).}\label{tab:card1}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright}p{3.3cm} X l@{}}
+\toprule
+Area & Result & Verdict \\
+\midrule
+MCU, programming & CH32V006 (62\,KB) answers over SWIO, read protection off, flash blank; card firmware flashed & pass \\
+Firmware start-up & standalone on SysTick (no SYNC), control tick \SI{1}{kHz}, stack 584\,B free (712\,B after the slimming) & pass \\
+Reference, output stage & VCAOUT at rest \SI{2.467}{V} (VREF \SI{2.5}{V}, $-1.3$\,\%); loopback noise 0.6 ADC counts rms & pass \\
+Expo converter, ladder, resonance & self-oscillation at 657 / 1643 / \SI{4055}{Hz} for CV\_CUT 1500 / 2000 / 2500
+  ($\times$2.5 per 500 codes), 0.72--\SI{0.79}{V_{pp}} at VCAOUT & pass \\
+VCA trim & linear, $-1.91$\,mV per code at VCAOUT (S13: $-1.56$), $\pm$\SI{245}{mV} over the range, null at code 130 & pass \\
+VCA thump & \SI{2.7}{mV} at the default trim 128 & pass \\
+DAC path to the line out & \SI{220}{Hz} DAC saw, filter open: clean, \SI{1.58}{V_{pp}} & pass \\
+Stereo pan & steers fully both ways; PC5 was not driven, and the first pan firmware steered the wrong way (both fixed,
+  Section~\ref{sec:card1pan}) & pass after fixes \\
+Pan law & R share as targeted; power sum $-0.34$ to $+0.10$\,dB re centre; centre $-2.9$\,dB re hard pan & pass \\
+L/R balance & L 0.25--0.42\,dB louder at hard pan (output-path tolerances); centre steering offset \SI{-1.2}{mV}
+  (pan network: 3.3\,V LDO against VREF), \SI{-0.2}{mV} after the loopback calibration & pass \\
+DAC carrier at the line out (P3) & no line near \SI{187.5}{kHz} above the floor of \SI{0.05}{mV} rms
+  ($<-88$\,dB re \SI{2}{V} peak; target $\leq -70$\,dB) & pass \\
+Model comparison & six test tunes: notes, filter sweeps and partials as in the model; card 4.2--4.7\,dB louder (S13:
+  +2.5\,dB) & pass, level open \\
+Not measured & supply current, THD, noise, supply rejection, dual PWM, the bus & open \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Set-up.} The card as assembled by JLCPCB, the CH32V006F8P7 hand-soldered; bus header not fitted, line-out
+pins fitted. Assembly options left out as designed: R22 (external clock), R23--R25 (self-test), R28 / R29
+(dual-PWM low byte), R99 (R into the loopback), C17 (NRST filter). Two parts came off while the MCU was soldered and
+stay off on this test card: R17 (\SI{100}{k\ohm} pull-up on RX\_IN; the firmware enables the pin's own pull-up) and
+C16 (\SI{1}{\micro F} bulk on +3V3 at the MCU; C15 and the regulator's C5 remain). Power came from the programmer's
+\SI{5}{V}; the supply current was not measured. Instruments: a Rigol MSO5074 on the line out, CH1 on R and CH2 on L
+(the leads were crossed, found through the loopback, see the pan below), and the card's own loopback ADC (PC4 sees
+VCAOUT, the left output, through \SI{10}{k\ohm} / \SI{15}{k\ohm}: one count is \SI{1.34}{mV} at VCAOUT). Raw logs:
+\file{docs/results/card1/}; figures: \file{tools/card1\_figures.py}.
+
+\paragraph{MCU and firmware.} \texttt{minichlink} found the CH32V006 (part type 00-63-06-20); the flash read all
+0xFF. The card build (\texttt{make BOARD=card}) was flashed with the LinkE directly and runs standalone on SysTick, as
+designed when no SYNC edge arrives (\file{docs/bus.md} 6).
+
+\paragraph{Analog core through the loopback.} The loopback (\texttt{cap}, \texttt{capcv}, \texttt{adc}; the DAC must
+be off, since it shares the capture buffer) sees VCAOUT, the left difference amplifier's output; these figures were
+taken with the pan hard left, so it sees the whole VCA output (Figure~\ref{fig:card1}).
+\begin{itemize}
+  \item \textbf{Rest level:} \SI{2.467}{V} against VREF = \SI{2.5}{V}. The ADC measures against the \SI{3.3}{V} LDO
+    ($\pm$2\,\%), so $-1.3$\,\% lies within the tolerances of the CJ431 and the regulator. Noise 0.6 counts rms.
+  \item \textbf{Self-oscillation} (CV\_RES 4095, CV\_VCA 3236, no input): 657, 1643 and \SI{4055}{Hz} at CV\_CUT 1500,
+    2000 and 2500, a factor of 2.50 and 2.47 per 500 codes: the expo converter tracks exponentially. A clean sine of
+    0.72--\SI{0.79}{V_{pp}} at VCAOUT.
+  \item \textbf{VCA trim and thump:} with no signal, the VCA opened from CV 0 to 4095 at trim codes 0 to 255. The
+    step at VCAOUT falls linearly from $+247$ to $-239$\,mV: $-1.91$\,mV per code, zero at code 130. S13 predicts
+    $-1.56$\,mV per code (\SI{82}{mV} per mV of pair offset; one code moves the second base by \SI{19}{\micro V}
+    through \SI{680}{k\ohm} into \SI{1}{k\ohm}), so the trim has 22\,\% more leverage than simulated and ample range.
+    At the default code 128 the thump is \SI{2.7}{mV}.
+\end{itemize}
+
+\paragraph{DAC path and line out.} Preset \texttt{cmp\_dac} (one DAC saw, filter open), A3: a clean \SI{220.0}{Hz}
+sawtooth of \SI{1.58}{V_{pp}}, on the right with the pan pin floating. This exercises the whole chain: PWM DAC,
+reconstruction filter, mixer, ladder, VCA, difference amplifiers and output buffers.
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=\textwidth]{card1_bringup.pdf}
+\caption{Voice card 1. (a) Line out L and R with the pan pin floating (firmware before the pan): the \SI{220}{Hz} DAC
+saw is almost all on the right. (b) The filter self-oscillating, seen through the loopback (VCAOUT, pan hard left),
+at three cutoff codes. (c) Pan law: R share of the output amplitude against the pan setting, measured and target,
+and the power sum re centre. (d) VCA trim: the step at VCAOUT when the VCA opens without a signal, against the trim
+code (null at code 130), and the slope S13 predicts.}\label{fig:card1}
+\end{figure}
+
+\paragraph{Stereo pan.}\label{sec:card1pan} One output carried only about 3\,\% of the other. The voice firmware
+never configured PC5 (TIM2 CH1): the pan stage (S13) was added after the firmware, so the pin floated and the
+\SI{24}{k\ohm} / \SI{3}{k\ohm} divider put PAN\_B about \SI{89}{mV} above VREF, which steers about 97\,\% of the
+current to the R steering pair (bases on PAN\_B; the L pair's on VREF). Driving PC5 from the console steered the voice
+fully to either side.
+
+The firmware now drives PC5 from TIM2 CH1 on the DAC's carrier, and TIM2 keeps running for the pan alone while no
+DAC patch plays. \file{gen\_tables.py} computes the duty per pan position from the network in \file{hw/voice.py} and
+the exponential current-steering law (centre at 48.4\,\% duty), and a gain table for constant power (1 at the centre,
+0.707 at hard pan, as in Section~\ref{sec:pan}). Pan reaches the card as bus CTRL 6 (0 left, 8192 centre, 16383
+right; the bench controller maps MIDI CC 10 onto it) and as the console command \texttt{pan}.
+
+The first version took its direction from the scope, assuming CH1 was L, and steered the wrong way. The loopback
+showed it: with \texttt{pan 0}, VCAOUT (L by the schematic; pad 1 of J3 under the ``L'' silkscreen) carried almost
+nothing, and the VCA trim seemed to move it by only \SI{15}{mV} over its range, since only the residue reached L. With
+\texttt{pan 128} the trim moved VCAOUT by $\pm$\SI{250}{mV}. PC5 high steers right, as the schematic says; the table
+was reversed and the scope leads found crossed.
+
+Swept from 0 to 128 in steps of 8 with the corrected firmware (Figure~\ref{fig:card1}c,
+\file{docs/results/card1/pan\_law.csv}; rms over a \SI{200}{ms} window), the right share of the amplitude, $R/(L+R)$,
+follows the target $k/128$ (at the ends within the scope's floor), the sum of the powers stays within $-0.34$ to
+$+0.10$\,dB of the centre, and the centre lies \SI{2.7}{dB} (L) and \SI{3.1}{dB} (R) below the hard positions (constant
+power: \SI{3.0}{dB}).
+
+\paragraph{Apparent level drift after a pan step.} The first logs showed one output sinking by about 10\,\% over 2--\SI{3}{s}
+after a pan step. Stepping the pan 0 / 64 / 128 / 64 / 0 and logging both outputs every quarter second
+(\file{docs/results/card1/pan\_switch\_*.txt}) separated it: with the self-oscillating filter (a sine, DAC off) both
+outputs hold within 1\,\% after every step; with the DAC saw at \SI{1}{ms/div} the readings jump by up to 10\,\% on
+either channel; with the same saw at \SI{20}{ms/div} every level holds to \SI{0.1}{mV} over \SI{6}{s}. At
+\SI{1}{ms/div} the scope's rms covers only 1.1--2.2 periods of a 110--\SI{220}{Hz} saw and depends on where the window
+starts; with the trigger on one channel and the voice panned away from it, the scope free-ran and each reading took a
+random window. The card does not change its level after a pan step (the pan law above was re-measured at
+\SI{20}{ms/div}).
+
+\paragraph{L/R balance.} Two causes. \emph{Output paths:} at hard pan, where the steering plays no part, L is 0.25\,dB
+(saw) to 0.31\,dB (sine) louder than R. Each path's gain is set by two \SI{4.7}{k\ohm} loads and a \SI{10}{k\ohm} /
+\SI{30}{k\ohm} difference amplifier (1\,\% parts), which allows up to about 4\,\% (0.35\,dB) between the paths: within
+tolerance. \emph{Steering offset at the centre:} with that gain difference taken out, the centre still leans left, an R
+share of 0.488, i.e.\ PAN\_B \SI{1.2}{mV} below VREF. The loopback alone gives the same (L at the centre against L at
+hard left: 0.488, \SI{-1.25}{mV}), so a card can measure its own pan centre without seeing R. The offset comes from the
+pan network mixing two references: the PWM swing and the \SI{24}{k\ohm} pull-up come from the \SI{3.3}{V} LDO, the
+steering pairs sit on VREF (CJ431). The centre moves \SI{0.145}{mV} per mV of +3V3 ($\pm$2\,\% $\to$ $\pm$\SI{9.5}{mV})
+and $-0.19$\,mV per mV of VREF ($\pm$1\,\% $\to$ $\pm$\SI{4.8}{mV}); 1\,\% resistors add up to \SI{0.9}{mV} each, plus
+the steering pairs' $V_\mathrm{BE}$ match. This card's \SI{-1.2}{mV} is small; others may sit up to about
+$\pm$\SI{10}{mV} off (R share $0.5 \pm 0.1$, about $\pm$\SI{1.7}{dB} at the centre). In the next board revision the pan
+network could be referenced to VREF only (the pull-up to VREF, values rebalanced for a centred span), so that only the
+PWM swing depends on the LDO: about $\pm$\SI{3}{mV}.
+
+\paragraph{Pan centre calibration.} One compare step of the pan PWM is \SI{2.3}{mV} on PAN\_B, too coarse for the
+centre. DMA1 channel 7 now rewrites TIM2 CH1's compare once per carrier period (TIM2 CH4 as a compare-only request at
+$\mathrm{arr}/4$) from a 32-period sigma-delta pattern, so the duty averages to 1/32 of a step (\SI{0.07}{mV}); the
+pattern repeats at \SI{5.9}{kHz}, far above PAN\_B's \SI{66}{Hz} pole. It runs with the DAC on and off (the dual-PWM
+option uses CH4 for its low byte; there the pan stays undithered); the pan table is now in 1/4096 of the duty. The
+console command \texttt{pancal} (DAC off) lets the filter self-oscillate at about \SI{1.6}{kHz}, measures L through the
+loopback at hard left, at the centre and at hard left again (rms over whole periods), and corrects the steering offset
+$4V_T(r - 0.5)$ in duty units (\texttt{PAN\_CAL\_K} = 1428 per unit of share, from \file{gen\_tables.py}), three
+passes at most. On card~1 it converged in two passes to \SI{+1.08}{mV}. Checked on both outputs with the scope (sine,
+output gains taken out; \file{docs/results/card1/pan\_calibration.txt}), the centre steering offset went from
+\SI{-1.20}{mV} to \SI{-0.21}{mV} (R share 0.488 $\to$ 0.498). Cost: \SI{1.4}{KB} flash, 68\,B RAM; the DAC renders
+are unchanged. The offset lives in RAM: storing it with the other calibrations (F9) and a bus CALIBRATE request are
+open.
+
+\paragraph{Firmware changes.} Besides the pan, the card build dropped board~1's demo and multitrack tunes and the DCO
+pitch path (\texttt{HAS\_TUNES}, \texttt{HAS\_DCO} in \file{board.h}): flash \SI{56.7}{KB} $\to$ \SI{24.5}{KB} of
+\SI{62}{KB}, with the same behaviour on the card. \texttt{make BOARD=card TUNES=1} builds it with the tunes again, for
+recording the test tunes.
+
+\paragraph{Recordings against the model.} Built with the tunes again (\texttt{make BOARD=card TUNES=1}), the card
+played the test tunes that the behavioural model renders: the three-oscillator tests \texttt{moog\_bass},
+\texttt{moog\_lead}, \texttt{moog\_open} and the DAC compare tunes \texttt{cmp\_scale\_dac}, \texttt{acid\_dac},
+\texttt{ode\_dac}. Each take was recorded from the right output with the pan hard right (the first, reversed pan
+firmware), as raw 8-bit scope samples at 1--2\,MSa/s, then decimated, aligned to the model render and scaled by
+$\sqrt{2}$ to undo the constant-power pan law (\file{sim/s9\_osc/s9\_hw.py -{}-tag card1}; audio in
+\file{docs/audio/s9\_osc/card1\_*.mp3} and \file{model\_*.mp3}). Every take has the model's notes, filter sweeps,
+envelopes and partials (Figure~\ref{fig:s9card1}). The card plays 4.2--4.7\,dB louder than the model in rms in all six
+takes (Table~\ref{tab:card1levels}). The model is calibrated to board~1's line out, and S13 expects the card's output
+at hard pan (without the firmware's 0.707) \SI{2.5}{dB} above that; the remaining \SI{1.9}{dB} is open, since the
+firmware's CV laws, the VCA law included, are still rev~0.1's calibration. Above about \SI{12}{kHz} the card's
+harmonics are somewhat weaker than the model's. The light background in the card's spectrograms is the scope's 8-bit
+quantisation (\SI{12}{mV} per step at \SI{0.3}{V/div}); in real rests the takes lie at 3.0--\SI{3.4}{mV} rms.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Card 1 takes (R output) against the model (rms; the card's takes $\times\sqrt{2}$ for the hard pan;
+\file{docs/results/card1/model\_levels.csv}).}\label{tab:card1levels}
+\begin{tabular}{@{}l r r r@{}}
+\toprule
+Take & card 1 [mV] & model [mV] & difference [dB] \\
+\midrule
+moog\_bass & 71 & 44 & +4.2 \\
+moog\_lead & 92 & 55 & +4.5 \\
+moog\_open & 195 & 113 & +4.7 \\
+cmp\_scale\_dac & 358 & 218 & +4.3 \\
+acid\_dac & 119 & 71 & +4.5 \\
+ode\_dac & 131 & 80 & +4.3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=0.85\textwidth]{s9_card1.pdf}
+\caption{Test tunes on voice card~1 (left) and in the behavioural model (right).}\label{fig:s9card1}
+\end{figure}
+
+\paragraph{DAC carrier at the line out (P3).} In the raw takes (\file{docs/results/card1/carrier.csv}), in the loudest
+and the quietest second of four takes, no line stands out near \SI{187.5}{kHz}: the largest bin between 180 and
+\SI{195}{kHz} falls at a different frequency each time, at 0.03--\SI{0.05}{mV} rms, the measurement floor. The carrier
+is therefore below about \SI{0.05}{mV} rms, under $-88$\,dB re \SI{2}{V} peak and 67--76\,dB below the note playing at
+the same time. The target is $-70$\,dB (S11: $-74$\,dB, re a full-scale DAC sine); board~1 had \SI{5.8}{mV} of carrier
+crosstalk.
+
+\paragraph{Open.} Supply current, THD at full drive (P5), noise (P4), supply rejection (P7), the MCP6002 input
+transition at the VCA, the loopback calibration for the \SI{5}{V} core (F9) and dual PWM against single; the line-out
+level (\SI{1.9}{dB} above the prediction), the weaker highs and the trim's 22\,\% extra leverage; the self-oscillation
+level at LPF; storing the pan calibration (next revision: the pan network on VREF only); the bus (no header
+fitted). The next cards get R17 and C16.
