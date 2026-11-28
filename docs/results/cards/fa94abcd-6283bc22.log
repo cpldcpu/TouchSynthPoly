@@ -1,0 +1,125 @@
+card bring-up, slot 7, 2026-11-29 00:12
+1 chip    PASS  uid fa94abcd-6283bc22, read protection disabled
+2 flash   PASS  card_pins.bin 38284 B, 7.9 s, read back identical
+    > id
+    touchsynth 0.2 CH32V006 dac single
+    ok
+    > pins
+    pin  port net        test   result
+     1   PD4  SYNC_IN    read   0 (not tested: driven by the backplane)
+     2   PD5  TX_OUT     bus    pull-down reads 1 -> connected (backplane pull-up)
+     3   PD6  RX_IN      read   1 (not tested: driven by the backplane)
+     5   PA1  CLK_SEL    rise   3 us -> open (as fitted)
+     6   PA2  ST_VB0     rise   3 us -> open (as fitted)
+     8   PD0  LED_PLAY   read   0 (not tested: check the LED by eye)
+    10   PC0  PWM_RES    rise   never -> held low (DC load to GND)
+    11   PC1  PWM_LO     rise   3 us -> open (as fitted)
+    12   PC2  PWM_DAC    read   0 (not tested: DAC path test)
+    13   PC3  LED_STAT   read   0 (not tested: check the LED by eye)
+    14   PC4  ADC_AUDIO  adc    analog 1824, pull-up 2077, pull-down 1663: difference 414 -> connected
+    15   PC5  PWM_PAN    read   1 (not tested: pan test)
+    16   PC6  PWM_TRIM   rise   33442 us -> RC load
+    17   PC7  PWM_CUT    rise   2567 us -> RC load
+    19   PD2  ST_RAIL    rise   3 us -> open (as fitted)
+    20   PD3  PWM_VCA    rise   3 us -> OPEN
+    pins: 1 load errors, 0 shorts: FAIL
+    ok
+3 pins    FAIL  pins: 1 load errors, 0 shorts: FAIL
+          20   PD3  PWM_VCA    rise   3 us -> OPEN
+    > preset 0
+    ok
+    > adc 2
+    adc 2 mean 1840 min 1835 max 2056
+    ok
+    > cv res 4095
+    ok
+    > cv vca 3236
+    ok
+    > cv cut 1500
+    ok
+    > wait 300
+    ok
+    > freq
+    freq 3474.7 Hz, 1 mV rms
+    ok
+    > cv cut 2000
+    ok
+    > wait 300
+    ok
+    > freq
+    freq 3366.8 Hz, 1 mV rms
+    ok
+    > cv cut 2500
+    ok
+    > wait 300
+    ok
+    > freq
+    freq 4674.5 Hz, 1 mV rms
+    ok
+    > cv cut 2000
+    ok
+    > pan 0
+    ok
+    > wait 400
+    ok
+    > freq
+    freq 3362.4 Hz, 1 mV rms
+    ok
+    > pan 128
+    ok
+    > wait 400
+    ok
+    > freq
+    freq 3409.9 Hz, 1 mV rms
+    ok
+    > pan 64
+    ok
+    > cv vca 0
+    ok
+    > auto
+    ok
+4 rest    PASS  VCAOUT 2.471 V (VREF 2.5 V)
+5 filter  FAIL  self-oscillation 3475 / 3367 / 4674 Hz at CV_CUT 1500 / 2000 / 2500 (x0.97, x1.39 per 500 codes), 1 / 1 / 1 mV rms
+6 pan     FAIL  loopback (L) 1 mV rms at pan 0 (left), 1 mV rms at pan 128 (right)
+    > cal
+    cal trim: no response (steps 0 / 0 mV)
+    cal cut: code 800: 3522 Hz
+    cal cut: code 1200: 3442 Hz
+    cal cut: code 1600: 3405 Hz
+    cal cut: code 2000: 4508 Hz
+    cal cut: code 2400: 3311 Hz
+    cal cut: code 2800: 6490 Hz
+    cal cut: code 3200: 8565 Hz
+    cal cut: no usable law (1 knots)
+    cal res: no threshold found (-1 / -1 / -1)
+    cal pan: no signal
+    cal: done 0 of f in 4042 ms
+    ok
+    > cal show
+    cal valid 0 (1 trim, 2 cut, 4 res, 8 pan), runs 0, last 0 ms
+    cal trim 0 (residual 0 tenths mV), pan offset 0, res threshold 0 / 0 / 0
+    cal cut: 0 knots, ceiling 0 Hz, check 0 tenths cent; (code, units): 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+    ok
+7 cal     FAIL  record valid 0 (f = trim, cutoff, resonance, pan)
+          cal trim: no response (steps 0 / 0 mV)
+          cal cut: code 800: 3522 Hz
+          cal cut: code 1200: 3442 Hz
+          cal cut: code 1600: 3405 Hz
+          cal cut: code 2000: 4508 Hz
+          cal cut: code 2400: 3311 Hz
+          cal cut: code 2800: 6490 Hz
+          cal cut: code 3200: 8565 Hz
+          cal cut: no usable law (1 knots)
+          cal trim 0 (residual 0 tenths mV), pan offset 0, res threshold 0 / 0 / 0
+          cal cut: 0 knots, ceiling 0 Hz, check 0 tenths cent; (code, units): 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+    enumerated after 1 reset(s)
+8 bus     PASS  enumerated True, HELLO uid fa94abcd-6283bc22, state synced, hsitrim 17, errors in 5 s none
+    > leds 3
+    ok
+    > wait 3000
+    ok
+    > leds 0
+    ok
+9 leds    LOOK  both LEDs on for 3 s, then off
+card fa94abcd-6283bc22: FAIL: pins, filter, pan, cal
+

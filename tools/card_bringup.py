@@ -212,9 +212,6 @@ def main():
         say(f"9 leds    LOOK  both LEDs on for {a.leds_wait:.0f} s, then off")
     else:
         say("9 leds    skipped (--leds-wait 3 to switch them on for a look)")
-    if a.leds_wait:                                        # a console session restarts the card: enumerate it again
-        b.s.write(b"N\x0a")
-        b._plus()
     fails = [k for k, v in res.items() if not v]
     say(f"card {uid}: {'PASS' if not fails else 'FAIL: ' + ', '.join(fails)}")
     os.makedirs(a.log, exist_ok=True)
@@ -222,6 +219,16 @@ def main():
     with open(path, "a") as f:
         f.write("\n".join(log_lines) + "\n\n")
     print("log:", path)
+    if a.leds_wait:                                        # a console session restarts the card: enumerate it again,
+        b.close()                                          # on a fresh port (the console shared it meanwhile; the old
+        try:                                               # handle lost its '+' three times on 2026-11-29)
+            b = buslib.Bench(a.port)
+            b.s.write(b"W" + bytes([a.slot]))
+            b._plus()
+            b.s.write(b"N\x0a")
+            b._plus()
+        except IOError as e:
+            print("re-enumeration after the LED check failed:", e, "- run 'N' for this slot by hand")
 
 
 if __name__ == "__main__":

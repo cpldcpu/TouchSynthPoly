@@ -81,6 +81,25 @@ Logs: [results/cards/](results/cards/) (one per UID, appended per run).
 | card 1 | fa97abcd-6286bc22 | 2 | **PASS** (steps 1, 3–6, 8; 2 and 7 earlier) | VCAOUT 2.468 V; self-oscillation 656 / 1641 / 4044 Hz; pan 257 / 4 mV rms; calibration record from 2026-11-28 kept through reflashing |
 | card 2, first test | fa91abcd-6280bc22 | 1 | **FAIL: pins** | pin 20 PD3 (PWM_VCA) **open**: rises in 3 µs instead of being held low; the VCA never opens, so no line out and no loopback signal |
 | card 2, after reflowing pin 20 | fa91abcd-6280bc22 | 1 | **PASS** (all steps) | flashed through the backplane (38 KB, 8.1 s, identical); VCAOUT 2.497 V; self-oscillation 633 / 1581 / 3886 Hz (×2.50, ×2.46); pan 254 / 2 mV rms; calibration valid: trim 132 (card 1: 132), pan offset 58 (card 1: 15), resonance threshold 2616 / 2459 / 2246 (card 1: 2587 / 2465 / 2252), 7 cutoff knots, ceiling 9050 Hz |
+| card 3 | fa9aabcd-6289bc22 | 3 | **PASS** (all steps) | blank, flashed through the backplane; VCAOUT 2.506 V; 642 / 1605 / 3953 Hz; pan 260 / 2 mV rms; calibrated |
+| card 4 | fa90abcd-627fbc22 | 4 | **PASS** (all steps) | VCAOUT 2.518 V; 635 / 1578 / 3860 Hz; pan 258 / 2 mV rms; calibrated |
+| card 5 | fa96abcd-6285bc22 | 5 | **FAIL: pins** | **pin 10 PC0 (PWM_RES) open** (rises in 3 µs instead of being held low by its 22 k path to GND): no resonance CV, so no self-oscillation, and the filter and pan steps fail with it; calibration got only the trim (valid 1) |
+| card 6 | fa95abcd-6284bc22 | 6 | **PASS** (all steps) | VCAOUT 2.483 V; 655 / 1639 / 4047 Hz; pan 258 / 2 mV rms; calibrated |
+| card 7 | fa94abcd-6283bc22 | 7 | **FAIL: pins** | **pin 20 PD3 (PWM_VCA) open**, as on card 2; the VCA never opens; not calibrated (valid 0) |
+| card 8 | fa99abcd-6288bc22 | 8 | **PASS** (all steps) | VCAOUT 2.537 V; 630 / 1560 / 3806 Hz; pan 256 / 2 mV rms; calibrated |
+
+**Eight cards, 2026-11-29 00:05–00:16** (slots 3–8 blank, one after the other,
+[bringup_slots3-8.txt](results/cards/bringup_slots3-8.txt)):
+- **Six pass and two need a pin reflowed.** The faults are all on corner pins of the TSSOP-20: pin 20 on cards 2 and
+  7, pin 10 on card 5. Pins 1, 10, 11 and 20 deserve a second look when hand-soldering.
+- **All eight are on the bus at once:** `cards 255`, all synced, no CRC or framing errors; the six good ones
+  calibrated (STATUS flags 3).
+- **Spread of the good cards** (self-oscillation at CV_CUT 2000): 1560–1641 Hz, ±2.5 %. Rest level 2.47–2.54 V.
+  The calibration takes the spread out.
+- Flashing the 38 KB image takes 7–9 s per card through the backplane.
+- For cards 3, 4 and 6 the script's last action, the re-enumeration after the LED check, lost its '+', and their
+  logs were not written; the step results are in the console output above. The script now writes the log first and
+  re-enumerates on a fresh port.
 
 **Two voices** (card 2 in slot 1 plays A3, card 1 in slot 2 plays E4, through the mixer to the line out, UMC202HD,
 [bp_audio_2voice.flac](results/backplane/bp_audio_2voice.flac)): A3 −43.9 dBFS, E4 −43.6 dBFS (the two cards within
