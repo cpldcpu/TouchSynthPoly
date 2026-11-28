@@ -89,6 +89,9 @@ Logs: [results/cards/](results/cards/) (one per UID, appended per run).
 | card 8 | fa99abcd-6288bc22 | 8 | **PASS** (all steps) | VCAOUT 2.537 V; 630 / 1560 / 3806 Hz; pan 256 / 2 mV rms; calibrated |
 | card 5, after reflowing pin 10 | fa96abcd-6285bc22 | 5 | **PASS** (all steps) | VCAOUT 2.514 V; 638 / 1585 / 3885 Hz; pan 254 / 2 mV rms; calibrated |
 | card 7, after reflowing pin 20 | fa94abcd-6283bc22 | 7 | **FAIL: pins (short)** | pin 20 now fine; new **bridge between pins 11 and 12** (PC1 PWM_LO, PC2 PWM_DAC; PC2 follows PC1 8 of 8), probably from the rework; harmless in the single-DAC build (PC1 an unused input), to be removed; all other steps pass: 647 / 1618 / 3998 Hz, pan 259 / 2 mV rms, calibrated |
+| card 7, after removing the bridge | fa94abcd-6283bc22 | 7 | **PASS** (steps 1, 3–6, 8; calibrated before) | 0 load errors, 0 shorts; 632 / 1574 / 3881 Hz; pan 257 / 2 mV rms |
+
+**All eight cards pass** (2026-11-29 00:30): three of them after reworking one corner pin each, one of these with a bridge from the rework found and removed.
 
 **Eight cards, 2026-11-29 00:05–00:16** (slots 3–8 blank, one after the other,
 [bringup_slots3-8.txt](results/cards/bringup_slots3-8.txt)):
