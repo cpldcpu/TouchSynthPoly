@@ -117,3 +117,17 @@ Logs: [results/cards/](results/cards/) (one per UID, appended per run).
   falls back to a console session and one more reset; the controller restart is unexplained.
 - Card 2's pan offset (58) is much larger than card 1's (15): its pan network's tolerances, to look at in the audio
   test of L / R balance.
+
+**Enumeration misses (2026-11-29, 00:30–00:45):**
+1. **Window too short (fixed).** After power-ups, slots 1 and 4 were missing. A card measures 100 SYNC periods per
+   HSI trim round and does up to 4 rounds (firmware/voice/bus.c) before it listens, so a card that needs 2–4 rounds
+   starts listening after 300–500 ms. The controller sent ASSIGN only until 420 ms after a slot's release. Now until
+   1000 ms (bench_ctrl). Since then slot 4 enumerated every time.
+2. **Card 2 stuck after an aborted console session.** Twice a console session on card 2 was cut off: by a
+   controller restart during its calibration run, and by a backplane USB drop at 00:31:45. Afterwards the card ran
+   but never saw SYNC (bus state 0, no trim, 0 bytes received) and missed every enumeration, also across NRST resets.
+   PD4 did toggle with SYNC (port D read over the console). After one clean console session it enumerated 8 of 8, at
+   500, 20 and 2 µs. Likely the V006's debug module state, which NRST does not reset. If a card hangs like this, run a
+   short console session on its slot (`synthtest.py ... id`), then `N`.
+3. **Open:** the backplane USB drop at 00:31:45 (during card 2's analog test) and the controller restart during card
+   2's first calibration run. Not reproduced with the other seven cards; to watch.

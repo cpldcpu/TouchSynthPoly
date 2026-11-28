@@ -591,7 +591,7 @@ static int enum_step(uint8_t *o)
 	uint8_t a = 0;
 #ifdef BP
 	/* [2026-11-28] backplane (bus.md 6): EN_WAIT holds every card in reset for 20 ms, then releases slot 1;
-	   EN_ASSIGN: from 120 ms after the release ASSIGN (slot - 1) to dst 0x00 every 10 ms, up to 420 ms (empty
+	   EN_ASSIGN: from 120 ms after the release ASSIGN (slot - 1) to dst 0x00 every 10 ms, up to 1000 ms (empty
 	   slot); EN_PROBE: the slot is done (HELLO or empty), release the next one; after slot 8: CONFIG, RUN. Released
 	   slots stay released. No ASSIGN while running: a card reset or flashed over SWIO is found again by 'N' / 'n'. */
 	switch (en_state) {
@@ -610,7 +610,7 @@ static int enum_step(uint8_t *o)
 		}
 		break;
 	case EN_ASSIGN:
-		if (en_t >= 420) {
+		if (en_t >= 1000) {                          /* [2026-11-29] was 420: a card that needs 2-4 HSI trim rounds (100 frames each) listens only after 300-500 ms and missed its window */
 			en_state = EN_PROBE;                          /* empty slot */
 			en_t = 0;
 		} else if (en_t >= 120 && en_t % 10 == 0) {
