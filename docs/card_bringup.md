@@ -147,3 +147,14 @@ Logs: [results/cards/](results/cards/) (one per UID, appended per run).
 - **Interface gain raised afterwards** (2026-11-29 ~00:50; LINE, PAD off, 48 V off): +4.8 dB (input 1) and +4.1 dB
   (input 2) over minimum, from the same take: roll call −38.2 / −39.3 dBFS rms, eight voices −23.8 to −25.3 dBFS
   rms, peak −11.0 dBFS. All earlier levels in this document and in bringup_backplane.md are at minimum gain.
+
+**Toccata BWV 565 on eight cards** (2026-11-29 00:48, the Space Toccata's main part from sim/behav/pieces.py,
+[audio/backplane/toccata_8cards.mp3](audio/backplane/toccata_8cards.mp3), normalized +15.6 dB):
+- **Played live, one card per track.** Board 1 had recorded the tracks one by one and mixed them afterwards. Here
+  `tools/toccata_events.py` exports the nine tracks as timed MIDI, and `tools/bp_play.py` plays them through the
+  backplane's CDC port while recording.
+- **Tracks:** m1–m3, m6–m8 and the pedal one per card; m5 folded into m4 (4 overlapping notes shortened).
+- **Sound:** the manuals on moog_toccata, the pedal on moog_bass, panned as in the suite's mix (CC 10). The organ and
+  pedal presets of the original need the DCO, which the card does not have, and the cutoff automation is left out.
+- **Result:** 1932 MIDI messages in 1160 sends, none late; 124 s; rms −34 / −35 dBFS, peak −16.6 dBFS, no clipping,
+  no dropouts; the bus clean afterwards (tx_over, fifo_late, rx_crc, rx_framing all 0).
