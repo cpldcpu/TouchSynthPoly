@@ -144,3 +144,6 @@ Logs: [results/cards/](results/cards/) (one per UID, appended per run).
   cards (moog_open): −28.6 to −29.2 dBFS rms, peak −16.6 dBFS, no clipping.
 - **Arpeggio:** eight notes building up to a held chord, −29.5 dBFS rms.
 - **Bus:** clean throughout (tx_over 0, fifo_late 0, rx_crc 0, rx_framing 0), no dropouts in the take.
+- **Interface gain raised afterwards** (2026-11-29 ~00:50; LINE, PAD off, 48 V off): +4.8 dB (input 1) and +4.1 dB
+  (input 2) over minimum, from the same take: roll call −38.2 / −39.3 dBFS rms, eight voices −23.8 to −25.3 dBFS
+  rms, peak −11.0 dBFS. All earlier levels in this document and in bringup_backplane.md are at minimum gain.
