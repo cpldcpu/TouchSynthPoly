@@ -87,6 +87,8 @@ Logs: [results/cards/](results/cards/) (one per UID, appended per run).
 | card 6 | fa95abcd-6284bc22 | 6 | **PASS** (all steps) | VCAOUT 2.483 V; 655 / 1639 / 4047 Hz; pan 258 / 2 mV rms; calibrated |
 | card 7 | fa94abcd-6283bc22 | 7 | **FAIL: pins** | **pin 20 PD3 (PWM_VCA) open**, as on card 2; the VCA never opens; not calibrated (valid 0) |
 | card 8 | fa99abcd-6288bc22 | 8 | **PASS** (all steps) | VCAOUT 2.537 V; 630 / 1560 / 3806 Hz; pan 256 / 2 mV rms; calibrated |
+| card 5, after reflowing pin 10 | fa96abcd-6285bc22 | 5 | **PASS** (all steps) | VCAOUT 2.514 V; 638 / 1585 / 3885 Hz; pan 254 / 2 mV rms; calibrated |
+| card 7, after reflowing pin 20 | fa94abcd-6283bc22 | 7 | **FAIL: pins (short)** | pin 20 now fine; new **bridge between pins 11 and 12** (PC1 PWM_LO, PC2 PWM_DAC; PC2 follows PC1 8 of 8), probably from the rework; harmless in the single-DAC build (PC1 an unused input), to be removed; all other steps pass: 647 / 1618 / 3998 Hz, pan 259 / 2 mV rms, calibrated |
 
 **Eight cards, 2026-11-29 00:05–00:16** (slots 3–8 blank, one after the other,
 [bringup_slots3-8.txt](results/cards/bringup_slots3-8.txt)):
