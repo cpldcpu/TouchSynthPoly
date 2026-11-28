@@ -134,3 +134,13 @@ Logs: [results/cards/](results/cards/) (one per UID, appended per run).
 4. **Open:** the controller restart during card 2's first calibration run (frame counter at 52 s, no USB drop
    logged; the frame counter is 16 bits, so this "restart" may also have been a misread wrap). Not seen since; to
    watch.
+
+**Eight voices** (2026-11-29 00:40, all eight cards, SYNC 2 µs, UMC202HD at minimum gain, `tools/bp_8voice.py`;
+[bp_8voice.flac](results/backplane/bp_8voice.flac), listening copy normalized by +15.6 dB:
+[audio/backplane/bp_8voice.mp3](audio/backplane/bp_8voice.mp3)):
+- **Roll call:** each card alone plays one note of C3…C4 (lead_dac). Every slot plays its note at the right pitch, at
+  −43.5 to −42.7 dBFS: the eight cards within 0.8 dB.
+- **Chords:** Cmaj9, Am9, Fmaj9, G13 with eight notes each, spread by the controller's poly allocation over the eight
+  cards (moog_open): −28.6 to −29.2 dBFS rms, peak −16.6 dBFS, no clipping.
+- **Arpeggio:** eight notes building up to a held chord, −29.5 dBFS rms.
+- **Bus:** clean throughout (tx_over 0, fifo_late 0, rx_crc 0, rx_framing 0), no dropouts in the take.
