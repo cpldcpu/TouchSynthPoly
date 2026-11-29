@@ -158,3 +158,30 @@ Logs: [results/cards/](results/cards/) (one per UID, appended per run).
   pedal presets of the original need the DCO, which the card does not have, and the cutoff automation is left out.
 - **Result:** 1932 MIDI messages in 1160 sends, none late; 124 s; rms −34 / −35 dBFS, peak −16.6 dBFS, no clipping,
   no dropouts; the bus clean afterwards (tx_over, fifo_late, rx_crc, rx_framing all 0).
+
+**The Space Toccata suite on eight cards** (2026-11-29 ~01:10,
+[audio/backplane/suite_8cards.mp3](audio/backplane/suite_8cards.mp3), normalized +15 dB): the Aerosphere intro fading
+into the Toccata, as `01_TouchSynth/tools/suite.py` had mixed it from board 1's single-part takes, now in one take
+(`tools/suite_events.py`, `tools/bp_play.py`):
+- **The wind needed a noise voice on the card.** The card has no noise pin (board 1 had an LFSR on one), so the DAC
+  renderer gained a third patch kind, `DSP_NOISE` (firmware/voice/dsp.c): white noise, one xorshift32 value per
+  187.5 kHz carrier period, around mid-scale through the same encoder as the oscillators; free-running, so the
+  analog filter and the VCA with its 3 s release shape it.
+- **New presets** (appended, the others keep their numbers): `wind_dac` (25, the wind on that noise) and
+  `strings_dac` (26, the string pad on a DAC saw and a slightly detuned pulse); the model (sim/behav/dsp.py) knows
+  the noise kind too. All eight cards flashed through the backplane (38.7 KB each, calibration records kept).
+- **The intro:** the wind on card 8 (the pedal's card), its filter sweeps as CC 74 / 71 every 100 ms (200 → 3000 Hz
+  at resonance 0.95 → 0.98, then down to 250 Hz); the pads on cards 5 and 6 (their Toccata tracks start 2 s in).
+  The intro fades over its last 1.5 bars (CC 11), the Toccata enters 1 s before the end of the fade, then the three
+  cards get their Toccata program, pan and full expression.
+- **Levels** of the good take: wind alone −46 dBFS rms (the spectral centroid follows the sweep: 0.6 → 6.6 kHz), wind
+  and pads −35, the Toccata −34; 1350 sends on time, bus clean, no clipping, no dropouts.
+- **Bug found by the first take: stale patch-slot tables.** It was the first piece after all eight cards had been
+  reflashed and restarted, and its Toccata part was up to 10 dB quieter and duller than the Toccata alone. The
+  controller tracks which preset sits in which of a card's four patch slots and on a program change only sends
+  PATCH_SELECT when it believes the preset is there. The backplane build cleared only slot 1's poly table when a
+  card restarted, so some cards selected empty slots until the slot refresh came round. Now every enumerated card's
+  part table and the poly table are cleared. Checked: a roll call on lead_dac, `n`, roll calls on moog_toccata and
+  lead_dac load the presets into fresh slots, all cards right (within 1.3 dB). Ruled out on the way: the pan law
+  (constant within 1.1 dB from hard left to hard right on two cards), the card's PATCH_PRESET handling (it only fills
+  the slot table), the expression controllers, the new firmware (the Toccata alone sounds as before, within 0.5 dB).

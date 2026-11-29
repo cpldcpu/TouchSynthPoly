@@ -100,6 +100,11 @@ PRESETS["acid_dac"] = dict(PRESETS["acid"], saw=0.0, dsp=_SAW)
 PRESETS["lead_dac"] = dict(PRESETS["lead"], saw=0.0, sub=0,
                            dsp=dict(kind="osc", pw=0.5, osc=[("saw", 0.53, 0.0), ("pulse", 0.42, -12.0)]))
 PRESETS["moog_open"] = dict(saw=0.0, cutoff=12000.0, res=0.0, vol=0.8, aenv=("adsr", 0.005, 0.2, 1.0, 0.2), dsp=_MOOG)
+# [2026-11-29] the Aerosphere intro on the voice card (no DCO, no noise pin): the wind on DAC noise (dsp.c DSP_NOISE),
+# the string pad on a DAC saw and a slightly detuned pulse (programs 25 and 26; appended: the others keep their numbers)
+PRESETS["wind_dac"] = dict(PRESETS["wind"], noise=0, dsp=dict(kind="noise", level=0.9))
+PRESETS["strings_dac"] = dict(PRESETS["strings"], saw=0.0, pulse=0,
+                              dsp=dict(kind="osc", pw=0.5, osc=[("saw", 0.45, 0.0), ("pulse", 0.45, 0.07)]))
 
 def _transpose(steps, d):
     return [(n + d if n else 0, ln, fl) for n, ln, fl in steps]

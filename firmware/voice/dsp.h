@@ -12,13 +12,15 @@
 #define DSP_UPS 12                                     /* modal: carrier periods per sample */
 #define DSP_OSC_FS 187500                              /* osc: sample rate = carrier */
 #define DSP_DUAL_K 31309                               /* dual PWM: low codes per high step x 256 (k = 122.3) */
-enum { DSP_MODAL, DSP_OSC };
+enum { DSP_MODAL, DSP_OSC, DSP_NOISE };                /* [2026-11-29] DSP_NOISE: white noise (the wind on the card,
+                                                          which has no noise output; board 1 had an LFSR pin) */
 enum { OSC_SAW, OSC_PULSE };
 
 typedef struct { float ratio; int32_t gain, r; } dsp_mode_t;   /* mode frequency / note, level and pole radius (Q30) */
 typedef struct { uint8_t wave; int16_t level, offset; } dsp_osc_t;   /* OSC_*, level Q15, pitch offset 1/256 semitone */
 /* modal: first mode, n_modes, mallet = contact samples, voices, gain = output gain Q8;
-   osc: first oscillator, n_modes = number of oscillators, mallet = pulse width 0...255 */
+   osc: first oscillator, n_modes = number of oscillators, mallet = pulse width 0...255;
+   noise: gain = level Q15 of half scale, the rest 0 */
 typedef struct { uint8_t first, n_modes, mallet, voices; uint16_t gain; uint8_t kind; } dsp_patch_t;
 
 /* Voice state and presentation delay (bus.md 3.1): the control tick stages the state (dsp_pitch, dsp_strike,
@@ -37,7 +39,7 @@ uint16_t dsp_late(void);                               /* V_n applied late since
 void dsp_carrier(uint16_t *arr, uint16_t *half);       /* DAC carrier (TIM2 arr) and buffer half for the patch */
 void dsp_fill(uint8_t *dst, int n, uint32_t t);        /* n carrier periods -> n ring entries (hw.h); t = SysTick time
                                                           of the first */
-int dsp_kind(void);                                    /* DSP_MODAL / DSP_OSC, -1 = none */
+int dsp_kind(void);                                    /* DSP_MODAL / DSP_OSC / DSP_NOISE, -1 = none */
 void dsp_rest(void);                                   /* [2026-10-20] error feedback and interpolation at rest (the
                                                           render check, dsp_check.h) */
 

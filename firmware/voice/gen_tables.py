@@ -180,6 +180,9 @@ def main():
                 dsp_oscs.append(({"saw": 0, "pulse": 1}[wave], round(lvl * 32767), round(semis * 256)))
             dsp_patches.append((first, len(d["osc"]), round(d.get("pw", 0.5) * 255), 0, 0, 1))
             return len(dsp_patches)
+        if d["kind"] == "noise":                                # [2026-11-29] white noise: level Q15 in gain (dsp.c)
+            dsp_patches.append((0, 0, 0, 0, round(d.get("level", 0.8) * 32767), 2))
+            return len(dsp_patches)
         assert d["kind"] == "modal"
         first = len(dsp_modes)
         for ratio, lvl_db, tau in d["modes"]:

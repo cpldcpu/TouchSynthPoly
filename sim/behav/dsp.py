@@ -65,6 +65,9 @@ def render(notes, p, t_end):
     d = p["dsp"]
     n = int(t_end * FS_DAC) + 1
     out = np.zeros(n)
+    if d["kind"] == "noise":                             # [2026-11-29] white noise, free-running (dsp.c DSP_NOISE;
+        rng = np.random.default_rng(0x9E3779B9)          # the firmware draws one value per carrier period)
+        return rng.uniform(-1.0, 1.0, n) * d.get("level", 0.8)
     if d["kind"] != "modal":
         raise ValueError(d["kind"])
     exc = mallet(d.get("mallet_ms", 3.0))

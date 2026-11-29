@@ -515,9 +515,13 @@ static void rx_packet(void)
 			cards |= 1u << src;
 			en_state = EN_PROBE;                          /* = this slot is done (enum_step moves on) */
 			en_t = 0;
-			if (src == 0)
-				for (int i = 0; i < 4; i++)
-					slot_preset[0][i] = 0xFF;
+			/* [2026-11-29] a (re)started card has empty patch slots: forget what the controller knew about them,
+			   in its part's table (parts mode) and in the poly part's (it spans every card). Before, only slot 1's
+			   poly table was cleared: after the eight cards were reflashed, program changes only selected slots
+			   the controller believed loaded, and some cards played their empty slots until the slot refresh came
+			   round (the first suite take, 2026-11-29). */
+			for (int i = 0; i < 4; i++)
+				slot_preset[src][i] = slot_preset[0][i] = 0xFF;
 		}
 		assigned = 0;
 		req_left = 0;

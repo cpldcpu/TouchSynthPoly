@@ -67,7 +67,7 @@ reported as maximum / rms error in codes and in-band level. It also prints the h
 | `bus.c` | card: voice bus receiver, timed events, presentation delay, replies (docs/bus.md) |
 | `cal.c`, `cal.h` | *[2026-11-28]* card: loopback calibration (VCA trim, cutoff law, resonance threshold, pan centre), the record in the last flash page (0x0800F700), loaded and applied at start-up (docs/calibration.md); the routines are left out of the TUNES build (`HAS_CAL_RUN`) |
 | `synth.c` | voice engine at 1 kHz: glide, LFO, envelopes, CV laws, percussion pitch envelope and wave switch, presets and patch slots, tune player (board 1) |
-| `dsp.c` | digital voices on the PWM DAC (up to 3 oscillators, noise, modal drums in fixed point; mirrors `sim/behav/dsp.py`); *[2026-10-20]* the oscillators render in runs between their polyBLEP regions, the hot loops partly in assembly (RV32E registers), bit-exact with the former loops |
+| `dsp.c` | digital voices on the PWM DAC (up to 3 oscillators, modal drums in fixed point, *[2026-11-29]* white noise (`DSP_NOISE`, the wind on the card: presets wind_dac 25, strings_dac 26); mirrors `sim/behav/dsp.py`); *[2026-10-20]* the oscillators render in runs between their polyBLEP regions, the hot loops partly in assembly (RV32E registers), bit-exact with the former loops |
 | `dsp_check.h` | *[2026-10-20]* the render check (console `check`, `test/render_test.py`) |
 | `test/` | *[2026-10-20]* host test of the renderer (`render_test.py`, `render_test.c`, a stand-in `ch32fun.h`) |
 | `console.c` | test console over SWIO (`minichlink -T`, on the bench through the bridge) |

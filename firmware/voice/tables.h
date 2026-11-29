@@ -193,18 +193,20 @@ static const uint16_t time_step[32] = {  /* attack step per ms, Q15 level */
     { /* acid_dac */ .wave = 0, .pw = 128, .cutoff = 873, .res = 160, .env_amt = 819, .keytrack = 76, .fenv = {3, 17, 0, 14}, .aenv = {3, 20, 178, 11}, .glide = 0, .lfo_rate = 500, .lfo_pitch = 0, .lfo_pw = 0, .vol = 204, .acc_env_amt = 1229, .acc_vol = 255, .slide_glide = 14, .penv_amt = 0, .penv_dec = 11, .wave2 = 0, .wave_ms = 0, .dsp = DSP_IDX(6) }, \
     { /* lead_dac */ .wave = 0, .pw = 128, .cutoff = 1652, .res = 70, .env_amt = 384, .keytrack = 153, .fenv = {9, 23, 102, 21}, .aenv = {9, 22, 217, 21}, .glide = 15, .lfo_rate = 520, .lfo_pitch = 18, .lfo_pw = 0, .vol = 230, .acc_env_amt = 384, .acc_vol = 230, .slide_glide = 15, .penv_amt = 0, .penv_dec = 11, .wave2 = 0, .wave_ms = 0, .dsp = DSP_IDX(7) }, \
     { /* moog_open */ .wave = 0, .pw = 128, .cutoff = 2445, .res = 0, .env_amt = 0, .keytrack = 0, .fenv = {3, 21, 0, 20}, .aenv = {6, 20, 255, 20}, .glide = 0, .lfo_rate = 500, .lfo_pitch = 0, .lfo_pw = 0, .vol = 204, .acc_env_amt = 0, .acc_vol = 204, .slide_glide = 15, .penv_amt = 0, .penv_dec = 11, .wave2 = 0, .wave_ms = 0, .dsp = DSP_IDX(8) }, \
+    { /* wind_dac */ .wave = 0, .pw = 128, .cutoff = 1083, .res = 180, .env_amt = 0, .keytrack = 0, .fenv = {9, 17, 255, 17}, .aenv = {27, 26, 255, 30}, .glide = 0, .lfo_rate = 500, .lfo_pitch = 0, .lfo_pw = 0, .vol = 204, .acc_env_amt = 0, .acc_vol = 204, .slide_glide = 15, .penv_amt = 0, .penv_dec = 11, .wave2 = 0, .wave_ms = 0, .dsp = DSP_IDX(9) }, \
+    { /* strings_dac */ .wave = 0, .pw = 128, .cutoff = 1488, .res = 40, .env_amt = 256, .keytrack = 128, .fenv = {25, 27, 153, 27}, .aenv = {24, 26, 230, 27}, .glide = 0, .lfo_rate = 40, .lfo_pitch = 0, .lfo_pw = 76, .vol = 204, .acc_env_amt = 256, .acc_vol = 204, .slide_glide = 15, .penv_amt = 0, .penv_dec = 11, .wave2 = 0, .wave_ms = 0, .dsp = DSP_IDX(10) }, \
 
-#define PRESET_NAMES "init", "acid", "arp", "lead", "kick", "snare", "hat", "sweep", "brass", "timpani", "kettle", "organ", "pedal", "strings", "wind", "seq", "theremin", "moog_bass", "moog_lead", "moog_toccata", "cmp_dco", "cmp_dac", "acid_dac", "lead_dac", "moog_open"
+#define PRESET_NAMES "init", "acid", "arp", "lead", "kick", "snare", "hat", "sweep", "brass", "timpani", "kettle", "organ", "pedal", "strings", "wind", "seq", "theremin", "moog_bass", "moog_lead", "moog_toccata", "cmp_dco", "cmp_dac", "acid_dac", "lead_dac", "moog_open", "wind_dac", "strings_dac"
 
 #if defined(CH32V006)
 #define DSP_IDX(n) (n)
 #define DSP_MODE_TABLE { { 0.375000f, 33954698, 1072025211 }, { 0.500000f, 214239660, 1072368314 }, { 0.750000f, 1073741824, 1073117283 }, { 0.753000f, 760150998, 1073117283 }, { 1.000000f, 1073741824, 1073589125 }, { 1.004000f, 427464319, 1073589125 }, { 1.230000f, 170176611, 1073512784 }, { 1.460000f, 269711752, 1073512784 }, { 1.615000f, 677485290, 1073570039 }, { 1.621500f, 479622855, 1073570039 }, { 1.915000f, 479622855, 1073570039 }, { 1.922500f, 339546978, 1073570039 }, { 2.210000f, 214239660, 1073512784 }, { 2.475000f, 170176611, 1073466981 }, { 2.725000f, 135176087, 1073429508 }, { 3.025000f, 107374182, 1073398282 }, { 3.300000f, 85290345, 1073360117 } }
-#define DSP_OSC_TABLE { { 0, 10387, 0 }, { 0, 10387, 18 }, { 1, 10387, -3072 }, { 0, 10387, 0 }, { 0, 10387, 18 }, { 1, 10387, -3072 }, { 0, 10387, 0 }, { 0, 10387, 18 }, { 1, 10387, -3072 }, { 0, 31129, 0 }, { 0, 31129, 0 }, { 0, 17367, 0 }, { 1, 13762, -3072 }, { 0, 10387, 0 }, { 0, 10387, 18 }, { 1, 10387, -3072 } }
-#define DSP_PATCH_TABLE { { 0, 17, 16, 2, 77, 0 }, { 0, 3, 128, 0, 0, 1 }, { 3, 3, 128, 0, 0, 1 }, { 6, 3, 128, 0, 0, 1 }, { 9, 1, 128, 0, 0, 1 }, { 10, 1, 128, 0, 0, 1 }, { 11, 2, 128, 0, 0, 1 }, { 13, 3, 128, 0, 0, 1 } }
+#define DSP_OSC_TABLE { { 0, 10387, 0 }, { 0, 10387, 18 }, { 1, 10387, -3072 }, { 0, 10387, 0 }, { 0, 10387, 18 }, { 1, 10387, -3072 }, { 0, 10387, 0 }, { 0, 10387, 18 }, { 1, 10387, -3072 }, { 0, 31129, 0 }, { 0, 31129, 0 }, { 0, 17367, 0 }, { 1, 13762, -3072 }, { 0, 10387, 0 }, { 0, 10387, 18 }, { 1, 10387, -3072 }, { 0, 14745, 0 }, { 1, 14745, 18 } }
+#define DSP_PATCH_TABLE { { 0, 17, 16, 2, 77, 0 }, { 0, 3, 128, 0, 0, 1 }, { 3, 3, 128, 0, 0, 1 }, { 6, 3, 128, 0, 0, 1 }, { 9, 1, 128, 0, 0, 1 }, { 10, 1, 128, 0, 0, 1 }, { 11, 2, 128, 0, 0, 1 }, { 13, 3, 128, 0, 0, 1 }, { 0, 0, 0, 0, 29490, 2 }, { 16, 2, 128, 0, 0, 1 } }
 #else
 #define DSP_IDX(n) 0
 #endif
-#define N_PRESETS 25
+#define N_PRESETS 27
 
 static const tune_step_t tune_acid_steps[160] = {
     {45, 1, 0}, {45, 1, 2}, {57, 1, 1}, {45, 1, 0}, {0, 1, 0}, {48, 1, 2}, {45, 1, 0}, {55, 1, 1},

@@ -51,6 +51,15 @@ def main():
             b.events(*msg[i:i + 60])
     rec.wait()
     st = b.status()
+    states = []                                            # each card's patch after the piece (COUNTERS)
+    for k in range(1, 9):
+        b.s.write(b"W" + bytes([k]))
+        b._plus()
+        c = b.counters() or {}
+        states.append(f"{k}:p{c.get('preset')}/s{c.get('slot')}")
+    b.s.write(b"W\x01")
+    b._plus()
+    print("cards after the piece (preset / slot):", " ".join(states))
     for ch in range(8):
         b.events(0xB0 | ch, 10, 64)
     b.voices(1, 0)

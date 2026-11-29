@@ -164,8 +164,8 @@ void dsp_select(int p)
 		return;
 	if (np->kind == DSP_OSC)
 		osc_init(np);
-	else
-		mallet_init(np);
+	else if (np->kind == DSP_MODAL)
+		mallet_init(np);                            /* (DSP_NOISE: nothing to set up) */
 	__asm volatile("" ::: "memory");
 	cur = np;
 }
@@ -431,6 +431,8 @@ static void vs_apply(const vstate_t *v)
 		osc_gate = v->flags & VS_GATE;
 		return;
 	}
+	if (cur->kind == DSP_NOISE)                     /* [2026-11-29] free-running: the VCA (and its release) shapes it */
+		return;
 	for (int i = 0; i < MAXV; i++) {
 		if (!(v->flags & (VS_STRIKE0 << i)))
 			continue;
@@ -702,6 +704,28 @@ __attribute__((noinline, section(".srodata"), optimize("O2"))) static void osc_f
 	sd2 = f2;
 }
 
+/* ------------------------------------------------------------------ [2026-11-29] noise (kind DSP_NOISE)
+   White noise, one xorshift32 value per carrier period (187.5 kHz), level cur->gain (Q15 of half scale) around
+   mid-scale, through the same error-feedback encoder as the oscillators. It runs while the patch is selected (not
+   gated): the analog filter shapes it (the wind: cutoff 300 Hz, resonance 0.9) and the VCA's envelope, with its
+   release, gives the note. About 20 cycles per period. */
+static uint32_t nz = 0x9E3779B9u;
+
+__attribute__((noinline, section(".srodata"), optimize("O2"))) static void noise_fill(uint8_t *dst, int n)
+{
+	int32_t f1 = sd1, f2 = sd2, g = cur->gain;
+	uint32_t x = nz;
+	for (int k = 0; k < n; k++) {
+		x ^= x << 13;
+		x ^= x >> 17;
+		x ^= x << 5;
+		dst = dac_out(dst, (DSP_ARR << 7) + (((int32_t)x >> 16) * g >> 16), &f1, &f2);
+	}
+	nz = x;
+	sd1 = f1;
+	sd2 = f2;
+}
+
 /* ------------------------------------------------------------------ dispatch */
 int dsp_kind(void) { return cur ? cur->kind : -1; }
 
@@ -714,13 +738,15 @@ void dsp_rest(void)                                 /* not while the renderer ru
 void dsp_carrier(uint16_t *arr, uint16_t *half)
 {
 	*arr = DSP_ARR;                                 /* 187.5 kHz, 7 bit */
-	*half = (cur && cur->kind == DSP_OSC) ? DAC_HALF : DAC_HALF / DSP_UPS * DSP_UPS;   /* modal: 21 samples */
+	*half = (cur && cur->kind != DSP_MODAL) ? DAC_HALF : DAC_HALF / DSP_UPS * DSP_UPS;   /* modal: 21 samples */
 }
 
 static void fill_seg(uint8_t *dst, int n)
 {
 	if (cur && cur->kind == DSP_OSC) {
 		osc_fill(dst, n);
+	} else if (cur && cur->kind == DSP_NOISE) {
+		noise_fill(dst, n);
 	} else if (cur) {
 		modal_fill(dst, n / DSP_UPS);
 	} else {                                        /* no patch (being set up): mid-scale */
