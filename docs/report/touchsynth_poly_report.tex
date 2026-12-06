@@ -38,13 +38,13 @@
 \fancyhf{}
 \setlength{\headheight}{14pt}
 \lhead{\small TouchSynth Poly -- design report}
-\rhead{\small draft 0.1}
+\rhead{\small draft 0.2}
 \cfoot{\small\thepage}
 
 \title{\textbf{TouchSynth Poly}\\[4pt]\large A polyphonic analog synthesizer:\\ voice cards with digital oscillators
-and analog filters on a USB backplane\\[10pt]\normalsize Design report, draft 0.1}
-\author{}
-\date{20 October 2026}
+and analog filters on a USB backplane\\[10pt]\normalsize Design report, draft 0.2}
+\author{\normalsize Repository: \url{https://github.com/cpldcpu/TouchSynthPoly}}
+\date{6 December 2026}
 
 \begin{document}
 \maketitle
@@ -67,14 +67,17 @@ The voice bus is a \SI{1}{Mbaud} UART broadcast with a \SI{1}{kHz} SYNC line. Ev
 the same SYNC edge and presents the result a fixed number of frames later, so all voices are aligned to a few
 microseconds and their pitch is locked to the controller's crystal.
 
-This report describes the design as it stands on 20 October 2026: requirements, architecture, both boards, the bus
-protocol, the firmware, the simulations (S9--S13) and the bench tests of the bus with a CH32V203 development board
-as controller and a CH32V006 as one voice. Both boards are drawn and routed (DRC clean), but neither has been built
-yet. The bench tests first showed that, with the bus active, a card had too little CPU for a three-oscillator
-patch; a rewrite of the DAC renderer, bit-exact with the old one, cut its cost four- to fivefold, and every patch now
-runs under 8-voice bus load without a missed buffer half (Section~\ref{sec:cpu}). The software requirements and
-architecture (Sections~\ref{sec:srs} and~\ref{sec:sad}) are a first draft for review. Open points are listed in
-Section~\ref{sec:open}.
+This report describes the design as it stands on 6 December 2026: requirements, architecture, both boards, the bus
+protocol, the firmware, the simulations (S9--S13) and the verification. The first build is complete and runs: one
+backplane with eight voice cards, all eight brought up and calibrated through the backplane
+(Section~\ref{sec:verif}). The cards play together on the voice bus, driven over USB-MIDI or by the controller from
+pieces stored in its SPI flash, with no computer attached. Measured on the first build: the eight cards within
+\SI{0.8}{dB} of each other, crosstalk into a silent card below \SI{-68}{dB}, a USB-MIDI note in the cards' execution
+frame after 1.0--2.0\,ms, and no late events when a piece plays from the flash. The remaining bring-up work (the USB
+host port with a keyboard, the \SI{5}{V} power path and a few measurements) is listed in Section~\ref{sec:bpopen};
+the open points and risks in Section~\ref{sec:open}. The software requirements and architecture
+(Sections~\ref{sec:srs} and~\ref{sec:sad}) are a draft for review and still state the status of 20 October.
+Sources, firmware and recordings: \url{https://github.com/cpldcpu/TouchSynthPoly}.
 \end{abstract}
 
 \begin{figure}[h]
@@ -111,13 +114,14 @@ over USB, or from a class-compliant USB-MIDI keyboard. There are no controls on 
     \begin{itemize}
       \item the CH32V203 controller with its crystal, the master clock of the instrument;
       \item USB-C (device: MIDI and CDC) and a USB-A host port for a keyboard (fitted; firmware in development);
+      \item a \SI{2}{MB} SPI flash for stored pieces, which the controller plays without a computer;
       \item the voice bus;
       \item the power entry;
       \item the two-bus stereo mixer with the line output.
     \end{itemize}
 \end{itemize}
 The project is the successor of TouchSynth rev 0.1, a monophonic synthesizer with an analog DCO on one board, whose
-report is on the \texttt{master} branch. The analog voice circuit and much of the firmware come from there; board~1 of
+report is in its own repository (\url{https://github.com/cpldcpu/TouchSynth}). The analog voice circuit and much of the firmware come from there; board~1 of
 rev 0.1 served as the test bed for the oscillator engine, the DAC and the clock trimming.
 
 \subsection{Constraints}
@@ -1585,7 +1589,12 @@ free under bus load and the stress test (about 340 with the console attached). B
 3584 bytes (\SI{7.5}{KB} static RAM); that build is not yet retested on hardware.
 
 \subsection{Controller firmware}
-The controller firmware for the backplane is planned in \file{docs/controller.md}; most of it is not written yet:
+The controller firmware for the backplane is planned in \file{docs/controller.md}. \emph{[2026-12-06]} The bench
+firmware's backplane build (\file{bench\_ctrl}, \texttt{make BP=1}) now runs the instrument: USB-MIDI and CDC on the
+backplane's USB-C, parts and a poly part with voice allocation and stealing, the bus scheduler, enumeration through
+the 74HC595 resets, the SWIO programmer that flashes the cards in their slots, and the player for pieces in the SPI
+flash (Section~\ref{sec:bpopen} and the sections before it). Still to come: the USB host with a real keyboard on the
+backplane, the patch library and PATCH\_DATA, NRPN and SysEx. The plan:
 \begin{itemize}
   \item USB device (MIDI + CDC first, UAC1 audio later; running on the bench, below) and USB host (class-compliant
     MIDI);
@@ -1992,7 +2001,7 @@ by stock), with voltage ratings of at least twice the working voltage and C0G wh
 path. The backplane's CH32V203C8T6 is the one Extended part (C3001172, about USD 0.88), assembled from the user's
 JLCPCB personal stock; JLCPCB may still charge its loading fee for an Extended part. Hand-soldered: the voice MCUs
 (own stock), connectors and headers, and parts missing from the lists (the polyfuse, the host-port switch). The SPI
-flash is not fitted at first (own stock if fitted later). Table~\ref{tab:promo} lists the lines that are not Basic;
+flash (BY25D16, \SI{2}{MB}) is hand-soldered from own stock and fitted on the first backplane. Table~\ref{tab:promo} lists the lines that are not Basic;
 on the voice card most of them are 0402 resistor values.
 
 \textbf{Stock check (2026-10-20, live JLCPCB data for every BOM line of both boards):} all parts in stock in
@@ -2046,49 +2055,39 @@ the diodes and the LEDs.
 
 % =====================================================================================================================
 \section{Open points and risks}\label{sec:open}
+Status 6 December 2026, after the bring-up of the first backplane with eight cards. The remaining bring-up items are
+in Table~\ref{tab:bpopen} (Section~\ref{sec:bpopen}); the points here are the wider ones.
 \begin{itemize}
-  \item \textbf{Nothing new is built yet.} The voice card and the backplane are simulated, drawn and routed (DRC clean);
-    review and order are pending. The first step is one card at \SI{5}{V} on the bench, powered by the programmer (V2),
-    before the backplane.
-  \item \textbf{\SI{5}{V} core against the simulation.} Microchip's MCP6002 model lacks the input-stage transition and
-    distortion detail. The INA inputs stay above the transition and the difference amplifiers below it by design;
-    resonance, THD and offsets need the bench check on the first card.
-  \item \textbf{Card CPU.} Resolved on the bench card by the render rewrite: every patch runs under 8-voice bus load
-    without a missed half, three oscillators at 23\,\% CPU (Section~\ref{sec:cpu}). Remaining: the modal patch as one
-    of 8 poly voices has the smallest margin (99 periods); the assembly loops are verified only by the card's render
-    hashes; a patch change that preempts a render can glitch that one block (the oscillator buffer and the mallet table
-    share memory). Each card's CPU under real 8-card traffic is to be confirmed in V4.
-  \item \textbf{Bus lead $L = 2$ has no slack.} A frame carries 88 bytes of events; a legato chord change or
-    controllers on 8 parts arrive late by whole frames, and a sustained load of about 86 bytes per frame saturates the
-    bus. Recommended for the controller: notes ahead of controllers (two queues), coalescing of queued controller
-    values, per-voice records for chords and the VOICE\_STATE refresh, and $L = 3$ where those are not used. To be
-    confirmed with 8 real cards.
-  \item \textbf{RAM and stack.} \SI{8}{KB} is tight: the card build uses about \SI{7.0}{KB} of static RAM and keeps
-    650--680 bytes of stack free under bus load (about 340 with the console); the console captures shrank to 1280
-    samples. Board~1's build (\SI{7.5}{KB} static RAM, about 700 bytes for the stack) is untested on hardware.
-  \item \textbf{Firmware not yet written:} the controller firmware (USB host, allocation, patch storage, SWIO
-    programmer; USB-MIDI + CDC device runs on the bench on USBFS and enumerated on USBD; a MIDI host on USBFS works in a
-    self-loop, a real keyboard is untested); on the card PATCH\_DATA, CALIBRATE, the \SI{5}{V} calibration tables (the firmware and the model
-    still use rev 0.1's data) and the dual-PWM ratio measurement.
-  \item \textbf{HSI wander} between voices (0.35\,cent rms) may be audible on unison patches. The crystal-locked
-    \SI{24}{MHz} CLK\_IN option removes it; its signal over about \SI{100}{mm} and 8 stubs, the V006's input level for an
-    external clock and EMI near the ADC are unverified.
-  \item \textbf{Carrier residue} from 8 unsynchronised cards could beat in the mixer; each card is at
-    \statSelevenCarrier\,dB at its line out. To check in V4.
-  \item \textbf{Steering-pair mismatch} clicks at the centre pan position (about \statSthirteenClick\,mV per mV). The
-    BC847BS pairs are matched on one die; to be measured on the first card.
-  \item \textbf{Backplane, unverified items:} the 74HC595 speed at \SI{3.3}{V} (written at \SI{9}{MHz}; a push-pull
-    reset into a card works on the bench, Section~\ref{sec:srsorder}); USBD enumerating against a computer (its internal pull-up
-    has so far only been shown against the V203's own host); the BY25D16 command set; the
-    LTV-817S at \SI{31.25}{kbaud} and \SI{3.3}{V}; the card-plane offset and the socket rotation with the chosen
-    headers.
-  \item \textbf{Inrush and USB limits:} about \SI{1.8}{A} for a few milliseconds at plug-in, and about \SI{115}{mA}
-    before configuration. Accepted; the soft start is a footprint (to simulate first, S14).
-  \item \textbf{Summing band:} the one long break in the bottom ground pour; the alternative is a top-layer band with
-    bridging resistors.
+  \item \textbf{Card performance figures.} The \SI{5}{V} core behaves as simulated where it was measured (filter
+    tracking and self-oscillation, VCA trim, pan law, DAC carrier below \SI{-88}{dB}; Section~\ref{sec:verif}). THD,
+    supply rejection and the card's own noise are not measured; the noise floor at the line out is known only in
+    dBFS of the audio interface, which is not calibrated in volts.
+  \item \textbf{Left output noise.} With the \SI{2}{\micro s} SYNC pulse the left line out is at \SI{-87.6}{dBFS}
+    rms (accepted), but its floor is 5--10\,dB above the right channel above \SI{2}{kHz}. Cause not found; for
+    rev~0.2: route SYNC over solid ground and add a test point on MIX\_L.
+  \item \textbf{Bus lead $L = 2$.} A frame carries 88 bytes of events, so a legato chord change or controllers on
+    eight parts can arrive late by a frame. In practice no late events so far: a \SI{288}{s} arrangement with
+    20\,779 messages and the stored synth-pop piece (5685 event groups) played without one. The mitigations of
+    Section~\ref{sec:cpu} stay recommended.
+  \item \textbf{RAM and stack.} \SI{8}{KB} on the card is tight (about \SI{7.0}{KB} static, 650--680 bytes of stack
+    free under bus load). Every addition to the card firmware has to be checked against it.
+  \item \textbf{Controller firmware.} The bench firmware runs the instrument (Section~\ref{sec:fw}); missing are the
+    USB host with a real keyboard, the patch library, PATCH\_DATA, NRPN and SysEx, and the browser app against the
+    real instrument.
+  \item \textbf{HSI wander} between voices: the eight cards are within \SI{1}{cent} of each other, but the
+    \SI{0.35}{cent} rms wander may still be audible on unison patches. The \SI{24}{MHz} CLK\_IN option would remove it
+    and is untested.
+  \item \textbf{Carrier residue} of eight unsynchronised \SI{187.5}{kHz} carriers in the mixer: not yet measured with
+    all cards holding notes.
+  \item \textbf{Power path:} inrush at plug-in (about \SI{1.8}{A} for a few milliseconds by estimate), the polyfuse,
+    the TVS and the power jumper are untested; the instrument draws about \SI{110}{mA} with eight voices.
+  \item \textbf{Assembly:} three of eight cards had an open TSSOP-20 corner pin of the hand-soldered MCU (found by the
+    pin test, Section~\ref{sec:verif}), and one a bridge after the rework. Care with the corner pins; a machine-placed
+    MCU would avoid it.
   \item \textbf{Mechanics:} card guides or an enclosure; the bulk capacitor height on the card (\SI{6}{mm} limit).
-  \item \textbf{Assembly:} the voice MCU's TSSOP-20 is hand-soldered; check for bridges (board~1 had one on
-    PD4/PD5). The backplane's LQFP-48 is assembled.
+  \item \textbf{Rev~0.2 notes:} SYNC over solid ground, a test point on MIX\_L, larger coupling capacitors in the
+    card's audio path (CMX and CVI set high-pass corners near \SI{8}{Hz} and \SI{4}{Hz}, which bow a low sawtooth
+    visibly though not audibly).
 \end{itemize}
 
 % =====================================================================================================================
