@@ -191,6 +191,19 @@ starts SYNC and FRAME and, slot by slot:
 About 1 s with 8 cards, plus 0.3 s per empty slot; then CONFIG and the patch to all. Address = slot index, so the
 controller knows each voice's pan position.
 
+*[2026-11-29, backplane rev 0.1, bench_ctrl `make BP=1`; docs/card_bringup.md]*
+- **Window:** the card does up to 4 HSI trim rounds of 100 SYNC periods each before it listens, so a card that needs
+  2–4 rounds starts listening after 300–500 ms. The controller sends ASSIGN until 1000 ms after the release (was
+  420 ms: cards missed their window after power-ups). Eight cards enumerate in about 2.5 s.
+- **Cards restarted behind the controller's back:** a console session or a flash over SWIO restarts a card
+  unaddressed. Two unaddressed cards out of reset at once would both take one ASSIGN and both answer on the
+  open-drain return line (seen once, before this rule). So a slot leaves the controller's card list on the first
+  SWIO register write, and re-enumerating one slot also re-enumerates every slot outside the list, one at a time,
+  while the known cards keep running.
+- **Patch slots after a restart:** a restarted card has empty patch slots, so the controller forgets its record of
+  that card's slots (part and poly table). Otherwise a program change only selects a slot the controller believes
+  loaded.
+
 **Standalone.** No SYNC edge within 200 ms of reset: the card runs on SysTick ticks as a mono synth with the SWIO
 console (spec 3.4).
 

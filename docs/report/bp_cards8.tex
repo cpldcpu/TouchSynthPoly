@@ -1,0 +1,79 @@
+% Eight cards on the backplane (2026-11-29); Markdown version: docs/card_bringup.md (from "Eight cards" on),
+% data: docs/results/cards/, docs/results/backplane/, recordings in docs/audio/backplane/
+\subsection{Eight cards on the backplane}\label{sec:cards8}
+Six more cards, blank, went into slots 3--8. Each was brought up by the procedure of Section~\ref{sec:cardbp},
+one after the other, about 2 minutes per card (Table~\ref{tab:cards8}).
+
+\begin{table}[htbp]
+\centering\small
+\caption{Bring-up of the eight cards (\file{tools/card\_bringup.py}; self-oscillation at CV\_CUT 1500 / 2000 /
+2500).}\label{tab:cards8}
+\begin{tabularx}{\textwidth}{@{}l l l X@{}}
+\toprule
+Slot & UID & Result & Notes \\
+\midrule
+1 & fa91abcd-6280bc22 & pass & card~2: pin~20 reflowed (Section~\ref{sec:cardbp}); 633 / 1581 / \SI{3886}{Hz} \\
+2 & fa97abcd-6286bc22 & pass & card~1; 656 / 1641 / \SI{4044}{Hz} \\
+3 & fa9aabcd-6289bc22 & pass & 642 / 1605 / \SI{3953}{Hz} \\
+4 & fa90abcd-627fbc22 & pass & 635 / 1578 / \SI{3860}{Hz} \\
+5 & fa96abcd-6285bc22 & pass after rework & pin~10 (PC0, PWM\_RES) open: no resonance CV; reflowed, then
+  638 / 1585 / \SI{3885}{Hz} \\
+6 & fa95abcd-6284bc22 & pass & 655 / 1639 / \SI{4047}{Hz} \\
+7 & fa94abcd-6283bc22 & pass after rework & pin~20 (PD3, PWM\_VCA) open; after the reflow a new bridge between
+  pins 11 and 12, found by the pin test and removed; then 632 / 1574 / \SI{3881}{Hz} \\
+8 & fa99abcd-6288bc22 & pass & 630 / 1560 / \SI{3806}{Hz} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Corner pins:} all three soldering faults were corner pins of the TSSOP-20 (pin~20 twice, pin~10 once).
+    Pins 1, 10, 11 and 20 deserve a second look when hand-soldering.
+  \item \textbf{Spread:} the good cards' self-oscillation at CV\_CUT 2000 lies within $\pm$2.5\,\%, their rest level
+    within 2.47--\SI{2.54}{V}. The calibration takes this out.
+  \item \textbf{On the bus at once:} all eight cards are enumerated, synced and calibrated, with no CRC or framing
+    errors.
+\end{itemize}
+
+\paragraph{Enumeration.} Two issues showed up with more cards:
+\begin{itemize}
+  \item \textbf{The ASSIGN window was too short.} After power-ups some slots were missing. A card does up to four HSI
+    trim rounds of 100 SYNC periods each before it listens, so it can start listening only after 300--\SI{500}{ms},
+    while the controller sent ASSIGN only until \SI{420}{ms} after the release. Now until \SI{1000}{ms} (bus.md~6).
+  \item \textbf{A console session cut off by a power cycle or a controller restart can leave a card hanging.} The card
+    runs but never sees SYNC, also across NRST resets, likely because the V006's debug module keeps its state over
+    NRST. A clean console session releases it. This is a bench and debug-path effect, not a card fault.
+\end{itemize}
+
+\paragraph{Eight voices.} A roll call has each card play one note of C3--C4 alone (lead\_dac). Every card plays its
+note at the right pitch, all within \SI{0.8}{dB}. Chords of eight notes (Cmaj9, Am9, Fmaj9, G13, moog\_open) are
+spread by the controller's poly allocation over the eight cards. At the interface's minimum gain they reach
+$-29$\,dBFS rms and peak at \SI{-16.6}{dBFS}: 13--\SI{14}{dB} above one card, no clipping, the bus clean
+(\file{tools/bp\_8voice.py}).
+
+\paragraph{The Toccata and the Space Toccata suite, live.} Board~1 is monophonic: it recorded each part of the suite
+alone and the parts were mixed afterwards. With eight cards the pieces play live, one card per track, through the
+backplane's USB port (\file{tools/toccata\_events.py}, \file{tools/suite\_events.py}, \file{tools/bp\_play.py};
+recordings in \file{docs/audio/backplane}).
+\begin{itemize}
+  \item \textbf{Bach's Toccata BWV 565:} nine tracks on eight cards (m5 folded into m4, four notes shortened). The
+    manuals play moog\_toccata, the pedal moog\_bass, panned as in the suite's mix. 1932 MIDI messages over
+    \SI{124}{s}, none sent late; no clipping, no dropouts, the bus clean.
+  \item \textbf{The intro's wind needed a noise voice on the card,} which has no noise pin (board~1 had an LFSR on
+    one). The DAC renderer gained a third patch kind next to the oscillators and the modal drums: \texttt{DSP\_NOISE},
+    white noise from an xorshift32 per \SI{187.5}{kHz} carrier period, free-running, so the analog filter and the VCA
+    with its \SI{3}{s} release shape it as on board~1. New presets, appended so the others keep their numbers:
+    wind\_dac (25) and strings\_dac (26, the string pad on a DAC saw and a detuned pulse).
+  \item \textbf{The suite:} the wind plays on the pedal's card, its filter sweeps (200~$\to$~\SI{3000}{Hz} at
+    resonance 0.95--0.98, then down to \SI{250}{Hz}) sent as controllers every \SI{100}{ms}; the pads on two cards
+    whose Toccata tracks start \SI{2}{s} in. The intro fades over its last 1.5 bars while the Toccata enters, then the
+    three cards switch to their Toccata sounds. The wind's spectral centroid follows the sweep (0.6~$\to$~\SI{6.6}{kHz});
+    \SI{142}{s}, all sends on time.
+  \item \textbf{A controller bug found by the first suite take.} Its Toccata part was up to \SI{10}{dB} quieter and
+    duller than the Toccata alone: it was the first piece after all cards had been reflashed and restarted. The
+    controller tracks which preset sits in which of a card's four patch slots and, on a program change, only
+    selects a slot it believes loaded. After the restart it still believed the old contents, so some cards played
+    empty slots until the slot refresh came round. Now an enumerated card's slot records are cleared (bus.md~6);
+    checked with a restart between two roll calls.
+\end{itemize}
+Open for stage V4: the supply current at full load, crosstalk between cards, voice stealing, the USB host port.

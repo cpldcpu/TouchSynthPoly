@@ -1728,15 +1728,15 @@ V1b Bench bus & V203 development board + V006 as one card: bus, SYNC, latency, e
 V2 First card & one voice card at \SI{5}{V}: bring-up, the core against S10, carrier, input transitions, loopback
   calibration, dual PWM & P3--P7, F8, F9 & started (\ref{sec:card1}) \\
 V3 Backplane + 1--2 cards & USB-MIDI, bus, SYNC and HSITRIM against the crystal, enumeration, SWIO from the controller
-  & F1--F4, P1, P8, P9 & started (\ref{sec:bp1}) \\
-V4 8 cards & polyphony, allocation, mixer headroom, crosstalk, supply and current & F6, F7, C1 & open \\
+  & F1--F4, P1, P8, P9 & largely done (\ref{sec:bp1}--\ref{sec:cardbp}) \\
+V4 8 cards & polyphony, allocation, mixer headroom, crosstalk, supply and current & F6, F7, C1 & started (\ref{sec:cards8}) \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \subsection{Simulation summary}
-Table~\ref{tab:simsum} summarises the simulations. All blocks meet their targets in simulation; none has been
-confirmed on new hardware yet.
+Table~\ref{tab:simsum} summarises the simulations. All blocks meet their targets in simulation; the hardware
+results follow from Section~\ref{sec:card1} on.
 
 \begin{table}[htbp]
 \centering\small
