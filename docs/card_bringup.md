@@ -286,3 +286,30 @@ spectrum, each note's fundamental (±1.5 %) against its level with all eight hel
   close); every band from 20 Hz up is at the floor at once. Inaudible; the first version of the check measured
   broadband rms and failed on it.
 - Bus clean (no CRC or framing errors, nothing late).
+
+## Sound engine on eight cards (2026-12-05/06)
+
+- **Velocity** per preset (`vel_sens`): level (32 + 224 (v/127)²)/256, filter-envelope depth 2v/256.
+- **FM voice** (`DSP_FM`): carrier + two modulators with index envelopes and feedback, 46.875 kHz; checked on the
+  host and on a card (pitch, sidebands, velocity brightness).
+- **Paraphonic chords on one card:** CC 102–104 / 105–107 retune the three oscillators (coarse / fine); A3 with
+  minor, major, sus4 and wide voicings at the right pitches (±3 cents preset detune), equal levels.
+- **Controllers:** CC 108 bend range (0–24), CC 68 legato (parts mode).
+- **Pieces live on eight cards** (`docs/audio/backplane`): Clair de lune (roles, performance layer), a voice showcase,
+  an original synth-pop piece. Tracker tools (`xm2mod.py`, `tracker_arrange.py`, `tracker_render.py`); a 288 s
+  arrangement sent 20 779 messages, none late, bus clean. Matching a sample-based original: parked 2026-12-06.
+
+## Remaining bring-up work (2026-12-06)
+
+| Item | State | To do |
+|---|---|---|
+| USB host port | host power switch checked | enumerate a USB-MIDI keyboard (`make USBH=1`), play the cards from it |
+| SPI NOR flash (U7) | not fitted | fit a W25Q128JV; JEDEC ID, erase / program / read back; then pieces in flash, playback without a PC |
+| 5 V power path | runs on USB-C and the lab supply | inrush; polyfuse, TVS, power jumper |
+| J6 (USART1) | not fitted | fit; the USB suite's "USART1 still answers" |
+| End-to-end latency | USB-MIDI → execution frame 1.02–1.98 ms | USB-MIDI → audio edge on the scope |
+| Carrier residue | −74 dB per card by design | beats of the eight 187.5 kHz carriers (wideband capture, all cards holding notes) |
+| Left output noise | −87.6 dBFS rms (accepted); L floor 5–10 dB above R above 2 kHz | 192 kHz spectrum; interface as probe on MIX_L |
+| R73 | lifted for the hum test | re-solder (15 kΩ) |
+
+Rev 0.2 notes: SYNC over solid GND, a test point on MIX_L, care with the TSSOP-20 corner pins.

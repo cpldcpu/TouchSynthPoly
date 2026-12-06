@@ -113,4 +113,71 @@ twelve leaves exactly the last eight, and after all notes off the line out is at
 note. A steal does not click: the 5--\SI{20}{kHz} energy around it rises by 1.9--\SI{2.9}{dB}, as for a note into a free
 voice (2.5--\SI{3.4}{dB}). The gates closing leave a DC step that settles below \SI{2}{Hz} within about \SI{1.5}{s}.
 
-Open for stage V4: the USB host port.
+\paragraph{The sound engine on eight cards (2026-12-05/06).} With eight cards playing, the card firmware gained
+what a part needs for expressive playing, all in the DAC renderer and the synth core of the CH32V006 (no hardware
+change); new presets are appended (28--49), so the older ones keep their numbers.
+\begin{itemize}
+  \item \textbf{Velocity:} per preset (\texttt{vel\_sens}, 0--255), the level follows $(32 + 224\,(v/127)^2)/256$
+    (\SI{0}{dB} at 127, \SI{-9}{dB} at 64) and the filter-envelope depth $2v/256$, each blended with 1 by
+    \texttt{vel\_sens}.
+  \item \textbf{FM voice (\texttt{DSP\_FM}):} a sine carrier and two modulators with their own index envelopes and
+    feedback, at \SI{46.875}{kHz} (four carrier periods per sample) from a 1025-point sine table; velocity sets the
+    index (brighter when louder). Pitch, sideband positions and the velocity brightness were checked on the host
+    render and on the card. Presets fm\_ep, fm\_bell, fm\_bass, fm\_gong.
+  \item \textbf{Paraphonic chords on one card:} the three oscillators of a \texttt{DSP\_OSC} patch can be retuned
+    live, CC~102--104 coarse (semitones $-64$) and CC~105--107 fine (cents $-64$). One card played A3 with minor,
+    major, sus4 and wide voicings, every note at its pitch within the presets' $\pm$\SI{3}{cents} detune, at equal
+    levels.
+  \item \textbf{Controllers:} CC~108 sets the pitch-bend range (0--24 semitones); CC~68 (legato footswitch, parts mode)
+    makes a NOTE\_ON on a gated voice move the pitch without a new attack.
+  \item \textbf{Pieces played live on the eight cards} (\file{docs/audio/backplane}): Debussy's \emph{Clair de lune}
+    with a performance layer (dynamics, voicing, rubato, rolled chords) and a voice per role (melody, right hand, left
+    hand); a showcase of the voice kinds (modal, oscillators, noise, FM, panning, a filter break); an original piece
+    in the style of 1970s/80s synth music. Tools \file{tools/clair\_events.py}, \file{tools/showcase\_events.py},
+    \file{tools/synthpop\_events.py}.
+  \item \textbf{Tracker modules:} \file{tools/xm2mod.py}, \file{tools/tracker\_arrange.py} (one card per role:
+    drums, mono lines with slides as pitch bend, paraphonic chords and pads, an echo card) and
+    \file{tools/tracker\_render.py} (a sample-playback reference for comparing levels and spectra card by card). A
+    \SI{288}{s} arrangement sent 20\,779 MIDI messages (72 per second) over USB with none late and no CRC or framing
+    errors. Matching a sample-based original closely turned out to be slow work; parked on 2026-12-06.
+\end{itemize}
+
+\subsection{Remaining bring-up work}\label{sec:bpopen}
+Status on 2026-12-06. Stage V3 (backplane with cards) is done except for the items below; stage V4 (eight cards) is
+done for polyphony, voice allocation, levels, crosstalk and supply. Table~\ref{tab:bpopen} lists what is left, with
+the notes for the next board revision after it.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Open bring-up items (sources: \file{docs/bringup\_backplane.md} section~7, \file{docs/design.md}
+sections~6 and~7).}\label{tab:bpopen}
+\begin{tabularx}{\textwidth}{@{}l X X@{}}
+\toprule
+Item & State & To do \\
+\midrule
+USB host port & host power switch checked (\texttt{host 1}: no fault, LED on) & enumerate a USB-MIDI keyboard on
+  the host firmware (\texttt{make USBH=1}), play the cards from it \\
+SPI NOR flash (U7) & footprint only, not fitted & fit a W25Q128JV, read the JEDEC ID, erase / program / read
+  back; then store pieces in it and play them without a PC \\
+5\,V power path & runs from USB-C and the lab supply; \SI{4.98}{V} at a card, 98--\SI{112}{mA} & inrush current
+  (scope on a shunt); polyfuse, TVS and power jumper \\
+J6 (USART1) & not fitted & fit it; the USB suite's last CDC check (``USART1 still answers'') \\
+End-to-end latency & USB-MIDI arrival to execution frame 1.02--\SI{1.98}{ms} & USB-MIDI to the audio edge on the
+  scope \\
+Carrier residue & \SI{-74}{dB} per card at the line out by design & check for beats of the eight
+  \SI{187.5}{kHz} carriers in the mixer (wideband capture of the line out with all cards holding notes) \\
+Left output noise & \SI{-87.6}{dBFS} rms with the 2\,\textmu s SYNC (accepted); the left floor 5--\SI{10}{dB} above
+  the right above \SI{2}{kHz} & the 192\,kHz spectrum (an ultrasonic oscillation?), the interface as probe on
+  MIX\_L \\
+R73 & lifted for the SYNC hum test & re-solder (\SI{15}{\kilo\ohm}, MIX\_L to the controller's ADC divider) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Notes for rev~0.2.} Route SYNC over solid GND rather than across the In2 split; give MIX\_L a test point
+or header for an audio-interface probe; on the cards, a second look at the TSSOP-20 corner pins (all three soldering
+faults of the eight cards were there).
+
+\paragraph{Known bench effect.} A console session cut off by a power cycle or a controller restart can leave a card
+running without SYNC, also across NRST, until a clean session releases it (the V006's debug module). Not a card
+fault, but worth knowing when a slot is missing after debugging.
