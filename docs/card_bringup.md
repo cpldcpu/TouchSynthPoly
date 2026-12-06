@@ -259,3 +259,30 @@ over many 0.1 Hz bins. The bus stayed clean (no CRC or framing errors).
 
 Repeated on the 5 V lab supply: the same result, every band at 14–18 µV against a floor of 15–18 µV (−67 to −69 dB).
 Open for V4: voice stealing, the USB host port.
+
+### Voice allocation and stealing (2026-12-06)
+
+One poly part over the eight cards, cmp_dac (one DAC saw, no vibrato, sustain 1, release 0.1 s), notes C4–B4 (no
+note's harmonics on another's fundamental), recorded from the line out (`tools/bp_steal.py`; recording
+`docs/audio/backplane/bp_steal.mp3`, `docs/results/backplane/bp_steal.flac`). Which notes sound is read from the
+spectrum, each note's fundamental (±1.5 %) against its level with all eight held:
+
+| Step | Expected (midi.md 2) | Result |
+|---|---|---|
+| A 8 notes held | all 8 sound | pass |
+| B 2 released, 2 new | the new ones take the released voices, no held note lost | pass |
+| C a 9th note | steals the oldest held note | pass |
+| D NOTE_OFF of the stolen note | nothing changes | pass |
+| E NOTE_ON of a held note | its own voice, nothing lost | pass |
+| F another note | steals the oldest held one (the retriggered note counts as new) | pass |
+| G all off | silence | pass (−87.5 dBFS, the floor) |
+| H 24 overlapping notes, then a cluster of all 12 held | the last 8 sound | pass |
+| H all off | silence, no hung note | pass (−87.8 dBFS) |
+
+- **No clicks on a steal:** the 5–20 kHz energy in the loudest 5 ms around a stealing NOTE_ON rises by +1.9 to
+  +2.9 dB over the 250 ms before, the same as a NOTE_ON into a free voice (+2.5 / +3.4 dB): the attack of the new
+  note, nothing more.
+- **After all notes off** a DC step settles below 2 Hz over about 1.5 s (about −75 dBFS at first, probably the outputs' DC shifting as the VCAs
+  closing); every band from 20 Hz up is at the floor at once. Inaudible; the first version of the check measured
+  broadband rms and failed on it.
+- Bus clean (no CRC or framing errors, nothing late).

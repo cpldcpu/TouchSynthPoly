@@ -105,4 +105,12 @@ fundamentals stays at the level it has when nothing plays (14--\SI{22}{\micro V}
 the output's noise (\SI{0.50}{mV} rms, 20\,Hz--\SI{20}{kHz}) does not change. Crosstalk from any card is below about
 $-68$\,dB relative to the card's own note, the limit of this measurement. The same on the lab supply.
 
-Open for stage V4: voice stealing, the USB host port.
+\paragraph{Voice allocation and stealing.} One poly part over the eight cards, a plain DAC saw, notes C4--B4,
+recorded from the line out (\file{tools/bp\_steal.py}, \file{docs/audio/backplane/bp\_steal.mp3}); which notes sound is
+read from the spectrum. All nine steps behave as midi.md specifies: released voices are reused first, a ninth note
+steals the oldest held one, a NOTE\_OFF of a stolen note changes nothing, a repeated note keeps its voice, a cluster of
+twelve leaves exactly the last eight, and after all notes off the line out is at its floor (\SI{-88}{dBFS}), no hung
+note. A steal does not click: the 5--\SI{20}{kHz} energy around it rises by 1.9--\SI{2.9}{dB}, as for a note into a free
+voice (2.5--\SI{3.4}{dB}). The gates closing leave a DC step that settles below \SI{2}{Hz} within about \SI{1.5}{s}.
+
+Open for stage V4: the USB host port.
