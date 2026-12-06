@@ -1,13 +1,13 @@
 # TouchSynth Poly
 
-[Site](https://cpldcpu.github.io/TouchSynthPoly/)
+**[Site](https://cpldcpu.github.io/TouchSynthPoly/)**
 
 A polyphonic analog synthesizer with up to 8 voices, played and edited from a computer over USB. Each voice is a
 small plug-in card: a CH32V006 generates the oscillators digitally on a PWM DAC (187.5 kHz, sigma-delta) and
 controls an analog transistor-ladder filter and VCA. A backplane with a CH32V203 holds the USB interface
 (USB-MIDI), the voice bus, the 5 V supply and the stereo mixer.
 
-[![The backplane with eight voice cards, playing](site/img/synthpop_poster.jpg)](https://cpldcpu.github.io/TouchSynthPoly/)
+[![The backplane with eight voice cards, playing](site/img/backplane_photo.jpg)](https://cpldcpu.github.io/TouchSynthPoly/)
 
 *The first build: eight voice cards on the backplane, playing an original synth-pop piece. The video and the
 recordings are on the [project site](https://cpldcpu.github.io/TouchSynthPoly/).*
@@ -27,10 +27,6 @@ name the boards' silkscreen already carries). The digital oscillators were devel
 board 1; the analog filter and VCA are its circuits, redesigned for a single 5 V supply.
 
 Design: cpldcpu & Claude Opus 5.5.
-
-<img src="site/img/backplane_photo.jpg" width="70%" alt="The backplane with eight voice cards">
-
-*The first build: the backplane with all eight voice cards, powered over USB-C, line out on the right.*
 
 <p>
 <img src="site/img/voice_iso.jpg" width="49%" alt="3D render of the voice card">
