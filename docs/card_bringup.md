@@ -200,3 +200,26 @@ Backplane on USB-C power, scope CH1 (10:1, AC, 20 MHz limit) on the +5V / GND pi
 No line stands out in the audio band (all below 0.3 mV, none at SYNC's 1 kHz or its harmonics), nor at the 187.5 kHz
 carrier: the audio-band figure is the measurement floor. The full-band rms and the peaks are HF pick-up of the probe's
 ground lead. Open for V4: the supply current at full load, crosstalk, voice stealing.
+
+### Crosstalk into a card (2026-12-06)
+
+Scope CH2 (10:1, AC, 20 MHz limit) on the L output of the card in slot 2; all cards on lead_dac, pan centre, velocity
+100 (`tools/bp_xtalk.py --sec 10`, one 10 s capture each, decimated to 100 kSa/s). Slot 2 first plays E3 alone
+(164.8 Hz: 41 mV rms in ±3 Hz of its fundamental, 66 mV rms in total); then it stays silent while the seven other
+cards play A2, B2, D3, F3, G#3, A#3, C#4 (no note a harmonic of another), and the band ±3 Hz around each of those
+fundamentals is compared with the same band when nothing plays:
+
+| Slot playing | Note | Band at slot 2's output, 7 cards playing | Nothing playing |
+|---|---|---|---|
+| 1 | 110.0 Hz | 15.5 µV | 14.3 µV |
+| 3 | 123.5 Hz | 21.5 µV | 16.2 µV |
+| 4 | 146.8 Hz | 15.5 µV | 15.8 µV |
+| 5 | 174.6 Hz | 15.3 µV | 14.5 µV |
+| 6 | 207.7 Hz | 16.8 µV | 14.9 µV |
+| 7 | 233.1 Hz | 16.2 µV | 14.9 µV |
+| 8 | 277.2 Hz | 14.0 µV | 15.6 µV |
+
+No line rises above the floor: the crosstalk from any card into slot 2's output is below about −68 dB relative to
+the card's own note (the scope's 8-bit floor; the output's total noise, 0.50 mV rms in 20 Hz–20 kHz, is the same with
+and without the seven cards playing). A narrower window does not help with lead_dac: its vibrato spreads each note
+over many 0.1 Hz bins. The bus stayed clean (no CRC or framing errors).
