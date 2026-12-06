@@ -85,3 +85,6 @@ hw/coupling_plot.json
 
 # Lossless bench recordings (large; kept locally, the mp3 copies in docs/audio are tracked)
 *.flac
+
+# Bench videos (large; kept locally)
+docs/video/
