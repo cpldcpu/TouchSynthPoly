@@ -52,6 +52,7 @@ PDF exports of the generated KiCad schematics (sources: `hw/`; re-export after e
 (DCO vs DAC on board 1), `card1_bringup` and `card1_photo` (voice card 1 bring-up), `bp_bringup` and `bp_photo` (backplane bring-up, part 1), `s9_card1` (card 1 test tunes vs model), `s10_5v` (5 V core: cutoff and THD), `s12_mixer` (mixer: response to the line out and the ADC, ground rejection), `s12_mixer_2bus` (two-bus mixer:
 response, ground rejection of the mirror variants, clipping with 8 hard-panned cards), `s13_pan` (pan stage).
 `voice_pcb/`: the voice card PCB (layers, silkscreen, placement, 3D renders `render_*.png`).
+`blog/`: figures for blog posts in light and dark, SVG and PNG (`tools/blog_figures.py`): the system, one voice card, the voice bus, the pan stage, the oscillators.
 `backplane_pcb/`: the backplane PCB, the same set (`hw/pcb_figures.py`; not-fitted parts are left out of the 3D
 renders).
 
