@@ -18,7 +18,8 @@ def _vlq(b, i):
             return v, i
 
 
-def read(path):
+def read(path, beats=False):
+    """beats=True: each note gets a 7th field, its start in quarter notes from the file's start."""
     b = open(path, "rb").read()
     assert b[:4] == b"MThd", "not a MIDI file"
     hl = struct.unpack(">I", b[4:8])[0]
@@ -69,12 +70,12 @@ def read(path):
         ty, ch = st & 0xF0, st & 0x0F
         t = sec(tick)
         if ty == 0x90 and d[1]:
-            open_.setdefault((trk, ch, d[0]), []).append((t, d[1]))
+            open_.setdefault((trk, ch, d[0]), []).append((t, d[1], tick))
         elif ty in (0x80, 0x90):
             q = open_.get((trk, ch, d[0]))
             if q:
-                t0, v = q.pop(0)
-                notes.append((t0, t, d[0], v, trk, ch))
+                t0, v, q0 = q.pop(0)
+                notes.append((t0, t, d[0], v, trk, ch) + ((q0 / div,) if beats else ()))
         elif ty == 0xB0:
             ccs.append((t, d[0], d[1], trk, ch))
     notes.sort()

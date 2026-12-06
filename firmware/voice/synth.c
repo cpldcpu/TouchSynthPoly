@@ -60,6 +60,8 @@ static int32_t bend, tuning;            /* 1/256 semitone: bus CTRL 0 (pitch ben
 static uint16_t wheel, expr = 16383;    /* bus CTRL 1 (mod wheel: vibrato), 3 (expression: level) */
 static uint8_t pan_i = PAN_N / 2;       /* bus CTRL 6 (card): R share pan_i / (PAN_N - 1), centre 64 */
 static int32_t pitch_out;               /* the last tick's oscillator pitch (diagnostics) */
+static uint16_t vel_lvl = 256, vel_amt = 256;   /* [2026-12-06] velocity (patch.vel_sens): level and filter-envelope
+                                                   factors, Q8, set at each bus NOTE_ON */
 
 static void voice_trigger(int32_t p, uint8_t flags)
 {
@@ -319,6 +321,7 @@ void synth_tick(void)
 
 	/* filter: base + envelope + key tracking (around C4), in 1/256 octave */
 	int32_t amt = (cur_flags & STEP_ACCENT) ? patch.acc_env_amt : patch.env_amt;
+	amt = (amt * vel_amt) >> 8;
 	int32_t cut = patch.cutoff + ((amt * fenv.level) >> 15) +
 	              ((int32_t)patch.keytrack * (pm - (60 << 8))) / (12 * 255);
 	if (cut < 0) cut = 0;
@@ -341,6 +344,7 @@ void synth_tick(void)
 	/* amplifier (VCA held closed for 0.5 s after boot while the coupling capacitors settle) */
 	int32_t vol = (cur_flags & STEP_ACCENT) ? patch.acc_vol : patch.vol;
 	vol = (vol * (expr + 1)) >> 14;
+	vol = (vol * vel_lvl) >> 8;
 #if BOARD_CARD
 	vol = (vol * pan_gain[pan_i]) >> 12;            /* constant power: full at the centre, 0.707 at hard pan */
 #endif
@@ -416,6 +420,13 @@ void synth_bus_note_on(int32_t p, uint8_t vel, uint8_t flags)
 		if (!glide_idx)
 			glide_idx = patch.glide ? patch.glide : patch.slide_glide;
 	} else {
+		/* [2026-12-06] velocity sensitivity (patch.vel_sens 0...255, 0 = off): level (32 + 224 (v/127)^2)/256, i.e.
+		   0 dB at 127, -9 dB at 64, -14 dB at 40, and the filter-envelope depth 2v/256 (brighter when louder),
+		   each blended with 1 by vel_sens */
+		uint32_t v = vel > 127 ? 127 : vel, vs = patch.vel_sens;
+		uint32_t lv = 32 + (224 * v * v) / (127 * 127), am = 2 * v;
+		vel_lvl = 256 - ((vs * (256 - lv)) >> 8);
+		vel_amt = 256 - ((vs * (256 - am)) >> 8);
 		voice_trigger(p, vel >= 100 ? STEP_ACCENT : 0);   /* high velocity = accent, as over MIDI */
 		if (flags & SYNTH_RETRIG)
 			fenv.level = aenv.level = 0;

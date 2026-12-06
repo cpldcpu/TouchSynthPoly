@@ -213,7 +213,7 @@ def main():
             f".slide_glide = {tidx(sl.get('glide', 0.06))}",
             f".penv_amt = {round(p.get('penv', 0))}", f".penv_dec = {tidx(p.get('penv_t', 0.02))}",
             f".wave2 = {wave2}", f".wave_ms = {round(p.get('wave_t', 0.0) * 1000) if w2 else 0}",
-            f".dsp = DSP_IDX({dsp_index(p)})",
+            f".dsp = DSP_IDX({dsp_index(p)})", f".vel_sens = {round(p.get('vel_sens', 0.0) * 255)}",
         ]
         return f"    {{ /* {name} */ " + ", ".join(fields) + " },"
 

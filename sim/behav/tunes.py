@@ -112,6 +112,15 @@ PRESETS["strings_dac"] = dict(PRESETS["strings"], saw=0.0, pulse=0,
 PRESETS["pad_dac"] = dict(saw=0.0, cutoff=600.0, env_amt=1.8, res=0.15, keytrack=0.7, vol=0.85,
                           fenv=("adsr", 0.01, 1.5, 0.25, 1.0), aenv=("adsr", 0.01, 2.5, 0.25, 1.0),
                           dsp=dict(kind="osc", pw=0.5, osc=[("saw", 0.5, 0.0), ("saw", 0.45, 0.03)]))
+# [2026-12-06] a struck, decaying voice for the piano pieces (Clair de lune): two saws 5 cents apart and a pulse an
+# octave up (shimmer), the filter opening at each strike and closing over 0.9 s, the level decaying over 4 s to 15 %,
+# 1.5 s release (stands in for the pedal), a 4-cent vibrato (each card's LFO runs free: a slow chorus across the
+# voices). vel_sens: velocity sets the level (-9 dB at 64) and the filter-envelope depth (brighter when louder).
+PRESETS["ep_dac"] = dict(saw=0.0, cutoff=300.0, env_amt=3.5, res=0.1, keytrack=0.8, vol=0.95, vel_sens=0.9,
+                         lfo_rate=4.8, lfo_pitch=4.0,
+                         fenv=("adsr", 0.003, 0.9, 0.2, 1.2), aenv=("adsr", 0.004, 4.0, 0.15, 1.5),
+                         dsp=dict(kind="osc", pw=0.3, osc=[("saw", 0.45, 0.0), ("saw", 0.3, 0.05),
+                                                           ("pulse", 0.2, 12.03)]))
 
 def _transpose(steps, d):
     return [(n + d if n else 0, ln, fl) for n, ln, fl in steps]
