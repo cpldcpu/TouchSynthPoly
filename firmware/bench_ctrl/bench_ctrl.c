@@ -1761,6 +1761,13 @@ static __attribute__((noinline)) void bus_command(int c)
 		v_flags = fl;
 		for (int v = 0; v < NV; v++)
 			vc[v].gate = 0;
+		/* [2026-12-06] the part layout changes: the poly part shares table 0 with part 1 (V_PARTS), so after the
+		   switch it believed a preset loaded on all cards that only card 1 had in that slot, and the other cards
+		   selected an empty slot. Forget the slot contents: the next program change loads the preset into the same
+		   slot on every card of the part. */
+		for (int t = 0; t < NV; t++)
+			for (int i = 0; i < 4; i++)
+				slot_preset[t][i] = 0xFF;
 		gen.held = 0;
 		uint8_t p[1] = { 0 };
 		put(0xFF, M_NOTE_OFF, cfg_l, p, 1, 0);

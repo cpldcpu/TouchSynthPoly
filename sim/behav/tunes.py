@@ -105,6 +105,13 @@ PRESETS["moog_open"] = dict(saw=0.0, cutoff=12000.0, res=0.0, vol=0.8, aenv=("ad
 PRESETS["wind_dac"] = dict(PRESETS["wind"], noise=0, dsp=dict(kind="noise", level=0.9))
 PRESETS["strings_dac"] = dict(PRESETS["strings"], saw=0.0, pulse=0,
                               dsp=dict(kind="osc", pw=0.5, osc=[("saw", 0.45, 0.0), ("pulse", 0.45, 0.07)]))
+# [2026-12-06] a soft polyphonic voice for piano music on the poly part (Clair de lune; program 27, appended): two
+# saws 3 cent apart; it fades while held like a struck string (2.5 s to 25 %), so passing notes over held ones do not
+# hang on; 1 s release in place of the pedal. A first version (sustain 0.6, release 1.8 s, 6 cent) smeared the
+# harmonies into each other and sounded dissonant, although every card was within 1 cent.
+PRESETS["pad_dac"] = dict(saw=0.0, cutoff=600.0, env_amt=1.8, res=0.15, keytrack=0.7, vol=0.85,
+                          fenv=("adsr", 0.01, 1.5, 0.25, 1.0), aenv=("adsr", 0.01, 2.5, 0.25, 1.0),
+                          dsp=dict(kind="osc", pw=0.5, osc=[("saw", 0.5, 0.0), ("saw", 0.45, 0.03)]))
 
 def _transpose(steps, d):
     return [(n + d if n else 0, ln, fl) for n, ln, fl in steps]

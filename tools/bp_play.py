@@ -33,6 +33,10 @@ def main():
         b.events(0xC0 | ch, pg)
         b.events(0xB0 | ch, 10, pan)
     time.sleep(0.5)
+    if d.get("poly"):                                       # [2026-12-06] then one poly part over the eight cards
+        b.voices(8, 0)                                      # (channel 1); each card keeps its program and pan
+        b.events(0xC0, d["programs"][0])
+        time.sleep(0.3)
     sec = int(a.start + d["length_ms"] / 1000 + a.tail + 1)
     rec = subprocess.Popen(["arecord", "-q", "-D", "hw:U192k", "-f", "S32_LE", "-c", "2", "-r", "48000", "-d",
                             str(sec), a.out])
