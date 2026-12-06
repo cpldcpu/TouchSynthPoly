@@ -66,6 +66,7 @@
  *   'u' n              [2026-10-19] USB D+ pull-up: 0 off (detached), 1 on, n >= 2 off for n x 10 ms, then on
  *                      (a re-plug) -> '+' (sent before the change)
  *   'Q' n bytes        [2026-10-19] USB-MIDI event packets into the USB-MIDI path as if received -> '+'
+ *   'F' op ...         [2026-12-06] backplane: the SPI flash and the player of pieces stored in it (flashplay.h)
  * Pin checks: 'x' SWIO level, 'q' PB10 level, 'y' PB10 while sending 0x00, 'z' PB10 low for 4 s (these disturb the
  * bus while they run). [2026-10-19] 'X' the USB pins and the USBD pull-up (usbdev.h usb_pin_check; USB detached for
  * about 20 ms, interrupts off for up to 20 us at a time) -> one text line; 'J' '+', then a jump into the factory
@@ -203,9 +204,15 @@ static void swio_line_reset(void)                         /* about 8 us low, the
    deselected), RCLK = PC13, OE_N = PC14 (10 k pull-up: outputs off until the firmware drives it). Bit k - 1 of the
    byte = slot k's NRST (QA = slot 1, sent last: SPI MSB first); 1 = released (the card runs), 0 = held in reset. */
 static uint8_t sr_state;
+static volatile uint8_t spi_owner, sr_pend;              /* [2026-12-06] a flash transaction holds SPI1 (flashplay.h) */
 
 static void sr_write(uint8_t v)
 {
+	if (spi_owner) {                                      /* deferred to the end of the flash transaction */
+		sr_state = v;
+		sr_pend = 1;
+		return;
+	}
 	while (!(SPI1->STATR & SPI_STATR_TXE)) ;
 	SPI1->DATAR = v;
 	while (!(SPI1->STATR & SPI_STATR_RXNE)) ;
@@ -1411,9 +1418,16 @@ static void usb_midi_poll(void)
 #endif
 }
 
+#ifdef BP
+static void player_poll(void);
+#endif
+
 static void idle(void)
 {
 	gen_poll();
+#ifdef BP
+	player_poll();
+#endif
 #ifdef USBH
 	usbh_poll();
 #endif
@@ -1621,6 +1635,31 @@ static uint16_t get16(void)
 	return v | uart_getc() << 8;
 }
 
+static void voices_set(int nv, int fl)                    /* 'V': n voices, flags V_*; all notes off */
+{
+	events_begin();
+	n_voices = nv < 1 ? 1 : nv > NV ? NV : nv;
+	v_flags = fl;
+	for (int v = 0; v < NV; v++)
+		vc[v].gate = 0;
+	leg_mask = 0;
+	/* [2026-12-06] the part layout changes: the poly part shares table 0 with part 1 (V_PARTS), so after the
+	   switch it believed a preset loaded on all cards that only card 1 had in that slot, and the other cards
+	   selected an empty slot. Forget the slot contents: the next program change loads the preset into the same
+	   slot on every card of the part. */
+	for (int t = 0; t < NV; t++)
+		for (int i = 0; i < 4; i++)
+			slot_preset[t][i] = 0xFF;
+	gen.held = 0;
+	uint8_t p[1] = { 0 };
+	put(0xFF, M_NOTE_OFF, cfg_l, p, 1, 0);
+	events_end(-1);
+}
+
+#ifdef BP
+#include "flashplay.h"
+#endif
+
 static __attribute__((noinline)) void bus_command(int c)
 {
 	uint8_t buf[256];
@@ -1770,24 +1809,12 @@ static __attribute__((noinline)) void bus_command(int c)
 		uart_putc('+');
 	} else if (c == 'V') {                                /* voices n, flags (V_*): all notes off */
 		int nv = uart_getc(), fl = uart_getc();
-		events_begin();
-		n_voices = nv < 1 ? 1 : nv > NV ? NV : nv;
-		v_flags = fl;
-		for (int v = 0; v < NV; v++)
-			vc[v].gate = 0;
-		leg_mask = 0;
-		/* [2026-12-06] the part layout changes: the poly part shares table 0 with part 1 (V_PARTS), so after the
-		   switch it believed a preset loaded on all cards that only card 1 had in that slot, and the other cards
-		   selected an empty slot. Forget the slot contents: the next program change loads the preset into the same
-		   slot on every card of the part. */
-		for (int t = 0; t < NV; t++)
-			for (int i = 0; i < 4; i++)
-				slot_preset[t][i] = 0xFF;
-		gen.held = 0;
-		uint8_t p[1] = { 0 };
-		put(0xFF, M_NOTE_OFF, cfg_l, p, 1, 0);
-		events_end(-1);
+		voices_set(nv, fl);
 		uart_putc('+');
+#ifdef BP
+	} else if (c == 'F') {                                /* [2026-12-06] SPI flash, player (flashplay.h) */
+		flash_command();
+#endif
 	} else if (c == 'T') {                                /* refresh periods: VOICE_STATE u8, PATCH_PRESET u16,
 		                                                         PATCH_DATA u16 (frames; 0 = auto / off / off) */
 		vs_every = uart_getc();

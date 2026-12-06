@@ -479,10 +479,21 @@ void hw_leds_dac(uint16_t leds, uint8_t dac)        /* PLAY LED when any key LED
 	leds_last = leds;
 	trim_last = dac;
 	funDigitalWrite(PIN_LED_PLAY, leds ? 1 : 0);
+	funDigitalWrite(PIN_LED_STAT, (leds & 2) ? 1 : 0);   /* [2026-12-06] bit 1: STAT (console leds 3: both) */
 	cv_load(CV_AMP, (uint16_t)dac << 4);            /* 8-bit trim code on the 12-bit CV (128 = 1.65 V, mid-range) */
 }
 
 void hw_led_stat(int on) { funDigitalWrite(PIN_LED_STAT, on ? 1 : 0); }
+
+/* [2026-12-06] the LEDs in use (control tick): PLAY while the voice is gated, STAT the bus state; the console's
+   `leds` (non-zero) overrides both until `leds 0` */
+void hw_leds_auto(int play, int stat)
+{
+	if (leds_last)
+		return;
+	funDigitalWrite(PIN_LED_PLAY, play ? 1 : 0);
+	funDigitalWrite(PIN_LED_STAT, stat ? 1 : 0);
+}
 
 /* SYNC (PD4, EXTI4, rising edge): SysTick timestamp of every frame start; the HSI-against-crystal ratio comes from
    the count and timestamps (console: sync) */
@@ -519,6 +530,7 @@ static void sync_init(void)
 }
 #else
 void hw_led_stat(int on) { (void)on; }
+void hw_leds_auto(int play, int stat) { (void)play; (void)stat; }
 void hw_sync_get(uint32_t *n, uint32_t *first, uint32_t *last) { *n = *first = *last = 0; }
 
 /* ------------------------------------------------------------------ 595 chain */

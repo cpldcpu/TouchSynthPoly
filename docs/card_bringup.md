@@ -299,12 +299,37 @@ spectrum, each note's fundamental (±1.5 %) against its level with all eight hel
   an original synth-pop piece. Tracker tools (`xm2mod.py`, `tracker_arrange.py`, `tracker_render.py`); a 288 s
   arrangement sent 20 779 messages, none late, bus clean. Matching a sample-based original: parked 2026-12-06.
 
+## Pieces in the SPI flash, played without a PC (2026-12-06)
+
+U7 is fitted (BY25D16, 2 MB); retested with eight cards in: JEDEC 68 40 15, 2 MB blank (1.19 s), `ftest` PASS
+(erase 35.6 ms, page 0.51 ms, 0 errors at 9 / 36 MHz). The controller stores pieces and plays them itself
+(`firmware/bench_ctrl/flashplay.h`, `tools/bp_store.py`):
+
+- **Format:** 15 slots of 128 KB: a 64-byte header (programs, pans, poly / autoplay / loop flags, length, CRC-32,
+  title), then records (time step in ms as LEB128, up to 255 bytes of MIDI). The synth-pop piece (102.8 s) takes
+  42 KB, the 288 s arrangement 92 KB.
+- **Writing:** controller command `F` on the CDC port (erase, page program, read, play, stop, status);
+  `bp_store.py write piece.json SLOT [--auto] [--loop]` erases, programs and reads back: 42 KB in 1.2 s, 0 bytes differ.
+- **Playback:** the controller does what `bp_play.py` does (part layout, programs, pans, MIDI at its times from the
+  1 kHz frame clock). Synth-pop from the flash: 5685 event groups, none more than 2 ms late, bus clean; against the
+  PC-driven recording −29.7 vs −29.6 dBFS rms, envelope correlation 0.991.
+- **Without a PC:** the autoplay flag starts the slot after power-up once the cards are enumerated: music 2.3 s
+  after a controller reset with no PC command. Loop (1 s gap), stop, an erased slot (refused) and the PC path
+  afterwards checked.
+- **Shared SPI1:** a 74HC595 (NRST) write from the frame interrupt during a flash transaction is deferred to its end.
+
+## Card LEDs in use (2026-12-06)
+
+PLAY (PD0) lights while the voice is gated; STAT (PC3) shows the bus state: on = addressed and synced, 2 Hz blink =
+trimming / listening / unaddressed, 8 Hz = SYNC lost, off = no SYNC. The console's `leds` overrides both (bit 0
+PLAY, bit 1 STAT; `leds 3` for step 9). Checked on the camera: notes held on cards 1, 3, 5, 7 lit exactly their PLAY
+LEDs and the note-offs put them out; STAT steady on all eight.
+
 ## Remaining bring-up work (2026-12-06)
 
 | Item | State | To do |
 |---|---|---|
-| USB host port | host power switch checked | enumerate a USB-MIDI keyboard (`make USBH=1`), play the cards from it |
-| Pieces in the SPI flash | U7 fitted (BY25D16, 2 MB); retested 2026-12-06 with eight cards in: JEDEC 68 40 15, 2 MB blank (1.19 s), `ftest` PASS (erase 35.6 ms, page 0.51 ms, 0 errors at 9 / 36 MHz) | a storage format, writing pieces over USB, playback without a PC |
+| USB host port | host power switch checked | enumerate a USB-MIDI keyboard (`make USBH=1`), play the cards from it; then start the stored pieces from it |
 | 5 V power path | runs on USB-C and the lab supply | inrush; polyfuse, TVS, power jumper |
 | J6 (USART1) | not fitted | fit; the USB suite's "USART1 still answers" |
 | End-to-end latency | USB-MIDI → execution frame 1.02–1.98 ms | USB-MIDI → audio edge on the scope |

@@ -72,6 +72,8 @@ void hw_leds_dac(uint16_t leds, uint8_t dac);
 void hw_trim_set(uint8_t trim);                       /* VCA trim code, the LEDs unchanged */
 uint8_t hw_trim(void);
 void hw_led_stat(int on);                              /* card: STAT LED (board 1: nothing) */
+void hw_leds_auto(int play, int stat);                 /* [2026-12-06] card: PLAY / STAT from the tick, unless the
+                                                          console's `leds` holds them */
 
 /* card: SYNC edges (PD4) since reset, SysTick time of the first and the last (board 1: zeros) */
 void hw_sync_get(uint32_t *n, uint32_t *first, uint32_t *last);

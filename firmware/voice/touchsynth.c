@@ -40,6 +40,17 @@ static void control_tick(uint32_t t, int sync)
 	(void)t; (void)sync;
 #endif
 	synth_tick();
+#if BOARD_CARD
+	/* [2026-12-06] LEDs: PLAY while a note is held; STAT on when addressed and synced, slow blink (2 Hz) while it
+	   trims / listens / waits for an address, fast blink (8 Hz) when SYNC was lost, off standalone (no SYNC) */
+	{
+		uint8_t st = bus.state;
+		int slow = (tick_count >> 8) & 1, fast = (tick_count >> 6) & 1;
+		int stat = st == BUS_SYNCED ? (bus.addr <= 7 ? 1 : slow) : st == BUS_LOST ? fast :
+		           (st == BUS_TRIM || st == BUS_LISTEN) ? slow : 0;
+		hw_leds_auto(synth_gate(), stat);
+	}
+#endif
 	hw_cv_commit();
 #if defined(CH32V006)
 	dsp_commit(BOARD_CARD ? bus_present(t) : 0);    /* board 1: no presentation delay */

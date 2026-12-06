@@ -142,6 +142,39 @@ change); new presets are appended (28--49), so the older ones keep their numbers
     errors. Matching a sample-based original closely turned out to be slow work; parked on 2026-12-06.
 \end{itemize}
 
+\paragraph{Pieces in the SPI flash, played without a PC (2026-12-06).} U7 is fitted on this board (a BY25D16,
+\SI{2}{MB}; Section~\ref{sec:bp2}). Retested with all eight cards in: JEDEC 68~40~15, all \SI{2}{MB} blank (read in
+\SI{1.19}{s}), \texttt{ftest} PASS (4\,KB erase \SI{35.6}{ms}, page program \SI{0.51}{ms}, no read errors at 9 and
+\SI{36}{MHz}). The controller firmware now stores pieces in it and plays them itself
+(\file{firmware/bench\_ctrl/flashplay.h}, \file{tools/bp\_store.py}):
+\begin{itemize}
+  \item \textbf{Format:} 15 slots of \SI{128}{KB}; a slot is a 64-byte header (programs and pans of the eight cards,
+    poly flag, autoplay and loop flags, length, CRC-32, title) and the piece as records (time step in ms, LEB128;
+    then up to 255 bytes of MIDI). The synth-pop piece (\SI{102.8}{s}, 10\,251 messages) takes \SI{42}{KB}, the
+    longest piece played so far (\SI{288}{s}) would take about \SI{90}{KB}.
+  \item \textbf{Writing over USB:} new controller commands on the CDC port (\texttt{F}: erase, program a page, read,
+    play, stop, status). \file{bp\_store.py write} erases the slot, programs it and reads it back: the \SI{42}{KB}
+    piece in \SI{1.2}{s}, 0 bytes differing.
+  \item \textbf{Playback:} the player in the controller's main loop does what \file{bp\_play.py} does from the PC
+    (part layout, programs, pans, then the MIDI at its times from the \SI{1}{kHz} frame clock). The synth-pop piece
+    from the flash: all 5685 event groups sent, none more than \SI{2}{ms} late, the bus clean. Against the
+    PC-driven recording of the same piece the level is the same (\SI{-29.7}{} against \SI{-29.6}{dBFS} rms), the
+    envelope correlates at 0.991 and the timing agrees.
+  \item \textbf{Without a PC:} a slot with the autoplay flag starts after power-up once the enumeration is done;
+    checked with a controller reset and no command from the PC: the music started \SI{2.3}{s} after the reset, the
+    eight cards' enumeration included. The loop flag repeats the piece (1\,s gap); stop, an erased slot (refused)
+    and the PC path (\file{bp\_play.py}) afterwards were checked too.
+  \item \textbf{Shared bus:} SPI1 also clocks the 74HC595 (the slots' NRST), which the frame interrupt writes during
+    an enumeration. A write that comes while a flash transaction holds CS\_N is deferred to its end.
+\end{itemize}
+
+\paragraph{Card LEDs in use (2026-12-06).} Each card's two MCU LEDs had only been checked at bring-up (step~9). Now
+the card firmware drives them from the control tick: PLAY (PD0) while the voice is gated, STAT (PC3) the bus state:
+on when addressed and synced, a slow blink (\SI{2}{Hz}) while it trims, listens or waits for an address, a fast blink
+(\SI{8}{Hz}) when SYNC is lost, off without SYNC. The console's \texttt{leds} still overrides both (bit~0 PLAY, bit~1
+STAT; \texttt{leds 3} for step~9). Checked on the camera: with notes held on cards 1, 3, 5 and 7 exactly their PLAY LEDs
+lit and went out with the note-offs; STAT was steady on all eight.
+
 \subsection{Remaining bring-up work}\label{sec:bpopen}
 Status on 2026-12-06. Stage V3 (backplane with cards) is done except for the items below; stage V4 (eight cards) is
 done for polyphony, voice allocation, levels, crosstalk and supply. Table~\ref{tab:bpopen} lists what is left, with
@@ -156,11 +189,7 @@ sections~6 and~7).}\label{tab:bpopen}
 Item & State & To do \\
 \midrule
 USB host port & host power switch checked (\texttt{host 1}: no fault, LED on) & enumerate a USB-MIDI keyboard on
-  the host firmware (\texttt{make USBH=1}), play the cards from it \\
-Pieces in the SPI flash & U7 fitted (BY25D16, \SI{2}{MB}) and tested: on 2026-12-06 with eight cards in, JEDEC
-  68~40~15, all \SI{2}{MB} blank (read in \SI{1.19}{s}), \texttt{ftest} PASS (4\,KB erase \SI{35.6}{ms}, page
-  program \SI{0.51}{ms}, no read errors at 9 and \SI{36}{MHz}) & a storage format for pieces, writing them over USB,
-  and playback from the flash without a PC \\
+  the host firmware (\texttt{make USBH=1}), play the cards from it; then a way to start the stored pieces from it \\
 5\,V power path & runs from USB-C and the lab supply; \SI{4.98}{V} at a card, 98--\SI{112}{mA} & inrush current
   (scope on a shunt); polyfuse, TVS and power jumper \\
 J6 (USART1) & not fitted & fit it; the USB suite's last CDC check (``USART1 still answers'') \\
