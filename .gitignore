@@ -88,3 +88,9 @@ hw/coupling_plot.json
 
 # Bench videos (large; kept locally)
 docs/video/
+
+# Website build output
+site/_site/
+
+# Development log (kept locally)
+docs/devlog.md

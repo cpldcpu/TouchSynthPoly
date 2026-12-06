@@ -9,7 +9,7 @@ controls an analog transistor-ladder filter and VCA. A backplane with a CH32V203
 (50 × 50 mm, 4 layers), all eight brought up and calibrated through the backplane. The cards play together on the
 voice bus, driven over USB-MIDI or from pieces stored in the backplane's SPI flash (the reset button plays the next
 one, no PC needed). Recordings and a video of the synth playing are on the project page
-([docs/index.html](docs/index.html)). Still open: a USB-MIDI keyboard on the host port, the 5 V power path, and a
+([site/](site/README.md)). Still open: a USB-MIDI keyboard on the host port, the 5 V power path, and a
 few measurements (see the remaining-work table in [docs/card_bringup.md](docs/card_bringup.md)). The design report
 collects it all, including the bring-up results and the software requirements and architecture:
 [docs/report/touchsynth_poly_report.pdf](docs/report/touchsynth_poly_report.pdf).
@@ -34,14 +34,13 @@ Design: cpldcpu & Claude Opus 5.5.
 | [docs/spec.md](docs/spec.md) | architecture: voice card, backplane, voice bus, clock synchronisation, decisions, open points |
 | [app/](app/README.md) | browser app: editor, librarian, setup, card status, console; with an emulator of the instrument |
 | [docs/sysex.md](docs/sysex.md) | SysEx and NRPN protocol of the host software (draft) |
-| [docs/index.html](docs/index.html) | project page: video, recordings, how it works, boards, bring-up |
-| [docs/devlog.md](docs/devlog.md) | development log since the fork |
+| [site/](site/README.md) | project website: video, recordings, how it works, boards, bring-up |
 | [docs/README.md](docs/README.md) | index of the documents, schematics, results, figures and audio |
 
 ## Repository layout
 
 ```
-docs/        specification, devlog, results (CSV), figures, schematics (PDF), the design report, audio examples
+docs/        specification, results (CSV), figures, schematics (PDF), the design report, audio examples
 sim/         ngspice studies (S8 PWM DAC, S9 oscillators, S10 5 V analog core, S11 reconstruction filter, S12 mixer,
              S13 stereo pan) and the behavioural model
 firmware/    voice/: CH32V006 voice card firmware (bus receiver, voice engine, PWM DAC); bench_ctrl/: CH32V203

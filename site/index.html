@@ -7,7 +7,7 @@
 <meta name="description" content="TouchSynth Poly is a polyphonic analog synthesizer: eight plug-in voice cards, each with its own microcontroller, digital oscillators and an analog ladder filter, on a USB-MIDI backplane. Watch it play and listen to recordings from the first build.">
 <meta property="og:title" content="TouchSynth Poly: eight analog voices on plug-in cards">
 <meta property="og:description" content="Eight CH32V006 voice cards with transistor ladder filters on a CH32V203 backplane. Video, recordings and design report.">
-<meta property="og:image" content="figures/web/synthpop_poster.jpg">
+<meta property="og:image" content="img/synthpop_poster.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%275%27 fill=%27%2322422F%27/%3E%3Cpath d=%27M7 25V9M12 25V9M17 25V9M22 25V9M27 25V9%27 stroke=%27%23F2C230%27 stroke-width=%272.5%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -202,7 +202,7 @@ footer{border-top:1px solid var(--line);padding-block:24px;font-size:14.5px;colo
   </div>
   <figure class="film" id="film">
     <div class="frame">
-      <video id="video" controls playsinline preload="none" poster="figures/web/synthpop_poster.jpg" width="1280" height="720">
+      <video id="video" controls playsinline preload="none" poster="img/synthpop_poster.jpg" width="1280" height="720">
         <source src="video/synthpop_8cards_web.mp4" type="video/mp4">
       </video>
       <div class="missing">The video file is not included in this copy of the page.</div>
@@ -273,11 +273,11 @@ footer{border-top:1px solid var(--line);padding-block:24px;font-size:14.5px;colo
     backplane and can be changed between sessions.</p>
   </div>
   <div class="figs">
-    <figure class="fig"><img src="figures/web/voice_iso.jpg" loading="lazy" width="1000" height="729"
+    <figure class="fig"><img src="img/voice_iso.jpg" loading="lazy" width="1000" height="729"
       alt="3D render of the voice card: the microcontroller on the left, op-amps and transistors of the filter and VCA, a 2 × 8 pin connector at the bottom edge.">
       <figcaption>Voice card, 50 × 50 mm: CH32V006, PWM DAC, ladder filter, VCA and stereo pan, with test points
       for the bring-up.</figcaption></figure>
-    <figure class="fig"><img src="figures/web/backplane_iso.jpg" loading="lazy" width="1000" height="729"
+    <figure class="fig"><img src="img/backplane_iso.jpg" loading="lazy" width="1000" height="729"
       alt="3D render of the backplane: eight card sockets on the right, the controller, USB connectors and the line output on the left.">
       <figcaption>Backplane, 100 × 100 mm: CH32V203 controller, USB-C device and USB-A host ports, 5 V supply, SPI
       flash, eight card slots and the stereo mixer.</figcaption></figure>
@@ -318,9 +318,7 @@ footer{border-top:1px solid var(--line);padding-block:24px;font-size:14.5px;colo
     <p>TouchSynth Poly grew out of <a href="https://github.com/cpldcpu/TouchSynth">TouchSynth</a>, a monophonic touch
     synth. The digital oscillators were developed and measured on its first board before the new cards existed.
     As there, the circuits are generated from Python sources into simulations, KiCad schematics and PCBs. The design
-    was done by cpldcpu together with Claude; the
-    <a href="https://github.com/cpldcpu/TouchSynthPoly/blob/master/docs/devlog.md">development log</a> records the
-    sessions.</p>
+    was done by cpldcpu together with Claude.</p>
   </div>
   <div class="flow">TouchSynth board 1<i>→</i>oscillator model<i>→</i>ngspice<i>→</i>KiCad<i>→</i>JLCPCB<i>→</i>card bring-up<i>→</i>backplane<i>→</i>eight voices</div>
 </div></section>
