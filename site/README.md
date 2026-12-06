@@ -6,8 +6,8 @@ links to into `_site/` (not in git).
 
     python site/build.py        # -> site/_site/, open site/_site/index.html to preview
 
-The video is taken from `docs/video/synthpop_8cards_web.mp4` if it is there; that folder is kept out of git, so a
-build without it shows the poster image and a note instead.
+`video/synthpop_8cards_web.mp4` is the web copy of the video (720p, 25 MB) and is committed; the full-size
+recordings stay in `docs/video/`, which is kept out of git.
 
 Deployment: `.github/workflows/pages.yml` builds `_site/` and publishes it with GitHub Pages on every push to
 `master` that touches the site or its sources (Settings → Pages → Source: GitHub Actions). Any static host works
