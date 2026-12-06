@@ -216,6 +216,23 @@ PRESETS["xmpad_dac"] = dict(saw=0.0, cutoff=1600.0, env_amt=0.6, res=0.15, keytr
                             fenv=("adsr", 0.8, 1.5, 0.7, 1.2), aenv=("adsr", 0.9, 1.0, 0.9, 1.4),
                             dsp=dict(kind="osc", pw=0.5, osc=[("saw", 0.32, 0.0), ("saw", 0.32, 0.07),
                                                               ("saw", 0.32, -0.07)]))
+# [2026-12-06] Onward, after comparing the cards with the module's stems (tracker_render.py), programs 47-49: a sine
+# sub bass (FM, ratio 1: index 1.1 sustained = 2nd harmonic about as strong as the fundamental, like the sample;
+# 1.6 at the onset for 0.15 s), a darker chord
+# stab (decays -9 dB over ~3 s like the sample) and a darker paraphonic string / pad (the solina was 11-15 dB too
+# bright above 2.5 kHz)
+PRESETS["sub_dac"] = dict(saw=0.0, cutoff=400.0, env_amt=0.0, res=0.0, keytrack=0.0, vol=1.0, vel_sens=0.3,
+                          fenv=("adsr", 0.001, 0.1, 1.0, 0.1), aenv=("adsr", 0.003, 0.5, 0.9, 0.08),
+                          dsp=dict(kind="fm", carrier=1.0, gain=0.9, mods=[(1.0, 1.6, 1.1, 0.15)]))
+PRESETS["xmstab_dac"] = dict(saw=0.0, cutoff=1400.0, env_amt=1.0, res=0.15, keytrack=0.5, vol=0.85, vel_sens=0.5,
+                             fenv=("adsr", 0.005, 0.6, 0.4, 0.3), aenv=("adsr", 0.005, 2.5, 0.35, 0.35),
+                             dsp=dict(kind="osc", pw=0.5, osc=[("saw", 0.32, 0.0), ("saw", 0.32, 4.04),
+                                                               ("saw", 0.32, 6.97)]))
+PRESETS["xmstr_dac"] = dict(saw=0.0, cutoff=750.0, env_amt=0.5, res=0.1, keytrack=0.6, vol=0.85, vel_sens=0.3,
+                            lfo_rate=5.5, lfo_pitch=4.0,
+                            fenv=("adsr", 0.3, 1.0, 0.8, 1.0), aenv=("adsr", 0.25, 1.0, 0.9, 1.4),
+                            dsp=dict(kind="osc", pw=0.5, osc=[("saw", 0.33, 0.0), ("saw", 0.32, 0.08),
+                                                              ("saw", 0.32, -0.08)]))
 
 def _transpose(steps, d):
     return [(n + d if n else 0, ln, fl) for n, ln, fl in steps]

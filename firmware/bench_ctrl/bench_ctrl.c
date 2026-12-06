@@ -1118,6 +1118,10 @@ static int alloc(uint8_t note)                            /* poly part: a voice 
 }
 
 /* one MIDI message -> bus events, timed for the frame of the publish + lead */
+/* [2026-12-06] CC 68 (legato footswitch, parts mode): a NOTE_ON while the part's voice is gated goes with
+   SYNTH_LEGATO (the pitch moves, the envelopes continue: paraphonic chord changes without a new attack) */
+static uint16_t leg_mask;
+
 static void midi_msg(uint8_t status, const uint8_t *d, uint8_t lead)
 {
 	uint8_t ty = status & 0xF0, ch = status & 0x0F;
@@ -1130,11 +1134,14 @@ static void midi_msg(uint8_t status, const uint8_t *d, uint8_t lead)
 		v = parts ? ch : alloc(d[0]);
 		if (v < 0)
 			return;
-		vc[v].gate = 1;
 		vc[v].note = d[0];
 		vc[v].pitch = (uint16_t)d[0] << 8;
 		vc[v].age = ++v_clock;
-		uint8_t p[4] = { 0, d[0], d[1], (v_flags & V_PHASE) ? 2 : 0 };   /* pitch u16 = note x 256, velocity, flags */
+		uint8_t fl = (v_flags & V_PHASE) ? 2 : 0;
+		if (parts && (leg_mask >> ch & 1) && vc[v].gate)
+			fl |= 4;                                      /* SYNTH_LEGATO */
+		vc[v].gate = 1;
+		uint8_t p[4] = { 0, d[0], d[1], fl };             /* pitch u16 = note x 256, velocity, flags */
 		voice_put(M_NOTE_ON, v, p, 4, lead, take_corrupt());
 	} else if (ty == 0x80 || ty == 0x90) {
 		for (int k = parts ? ch : 0; k < (parts ? ch + 1 : n_voices); k++)
@@ -1161,7 +1168,9 @@ static void midi_msg(uint8_t status, const uint8_t *d, uint8_t lead)
 		else if (d[0] >= 102 && d[0] <= 107)        /* [2026-12-06] OSCn_COARSE (102-104: semitones - 64) / _FINE
 		                                               (105-107: cent - 64): chords on one card (paraphonic) */
 			ctrl_put(M_PARAM, pm, pv, (d[0] - (d[0] < 105 ? 102 : 105)) * 6 + (d[0] < 105 ? 2 : 3), d[1] - 64, lead);
-		else if (d[0] == 108)                        /* [2026-12-06] BEND_RANGE, semitones (PARAM 54) */
+		else if (d[0] == 68) {
+			if (d[1] >= 64) leg_mask |= 1u << ch; else leg_mask &= ~(1u << ch);
+		} else if (d[0] == 108)                        /* [2026-12-06] BEND_RANGE, semitones (PARAM 54) */
 			ctrl_put(M_PARAM, pm, pv, 54, d[1], lead);
 	}
 }
@@ -1766,6 +1775,7 @@ static __attribute__((noinline)) void bus_command(int c)
 		v_flags = fl;
 		for (int v = 0; v < NV; v++)
 			vc[v].gate = 0;
+		leg_mask = 0;
 		/* [2026-12-06] the part layout changes: the poly part shares table 0 with part 1 (V_PARTS), so after the
 		   switch it believed a preset loaded on all cards that only card 1 had in that slot, and the other cards
 		   selected an empty slot. Forget the slot contents: the next program change loads the preset into the same
