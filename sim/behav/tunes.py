@@ -177,6 +177,30 @@ PRESETS["fm_gong"] = dict(saw=0.0, cutoff=9000.0, env_amt=0.0, res=0.0, keytrack
                           fenv=("adsr", 0.001, 0.1, 1.0, 0.1), aenv=("adsr", 0.003, 4.0, 0.4, 4.0),
                           dsp=dict(kind="fm", carrier=1.0, gain=0.75,
                                    mods=[(1.414, 6.0, 1.5, 3.0), (2.76, 3.0, 0.4, 1.5)]))
+# [2026-12-06] 70s / 80s synth voices (tools/synthpop_events.py), programs 39-43:
+# string machine: three saws 9 cents apart, slow attack, the free-running vibrato of each card a slow ensemble
+PRESETS["solina_dac"] = dict(saw=0.0, cutoff=2500.0, env_amt=0.3, res=0.1, keytrack=0.5, vol=0.8, vel_sens=0.3,
+                             lfo_rate=5.8, lfo_pitch=6.0,
+                             fenv=("adsr", 0.3, 1.0, 0.8, 1.0), aenv=("adsr", 0.25, 1.0, 0.9, 1.6),
+                             dsp=dict(kind="osc", pw=0.5, osc=[("saw", 0.33, 0.0), ("saw", 0.32, 0.09),
+                                                               ("saw", 0.32, -0.09)]))
+# ether: a theremin-like lead, an almost pure sine (FM, a touch of index), glide and a wide vibrato
+PRESETS["ether_dac"] = dict(saw=0.0, cutoff=6000.0, env_amt=0.0, res=0.0, keytrack=0.0, vol=0.85, vel_sens=0.4,
+                            glide=0.13, lfo_rate=5.6, lfo_pitch=22.0,
+                            fenv=("adsr", 0.001, 0.1, 1.0, 0.1), aenv=("adsr", 0.07, 1.0, 0.9, 0.5),
+                            dsp=dict(kind="fm", carrier=1.0, gain=0.85, mods=[(1.0, 0.9, 0.35, 0.6)]))
+# sequencer pluck: two saws through the resonant filter, a short filter envelope (the sweep is done with CC 74 / 71)
+PRESETS["arpseq_dac"] = dict(saw=0.0, cutoff=300.0, env_amt=3.0, res=0.6, keytrack=0.5, vol=0.85, vel_sens=0.5,
+                             fenv=("adsr", 0.002, 0.18, 0.0, 0.1), aenv=("adsr", 0.002, 0.25, 0.35, 0.08),
+                             dsp=dict(kind="osc", pw=0.5, osc=[("saw", 0.55, 0.0), ("saw", 0.4, 0.05)]))
+# square bass: a pulse at 50 % and a saw an octave down, a short pluck of the filter
+PRESETS["sqbass_dac"] = dict(saw=0.0, cutoff=380.0, env_amt=2.2, res=0.3, keytrack=0.4, vol=0.95, vel_sens=0.5,
+                             fenv=("adsr", 0.002, 0.15, 0.2, 0.08), aenv=("adsr", 0.002, 0.3, 0.75, 0.05),
+                             dsp=dict(kind="osc", pw=0.5, osc=[("pulse", 0.6, 0.0), ("saw", 0.35, -12.0)]))
+# pulse lead: a narrow pulse and the same an octave up, clipped notes, no vibrato
+PRESETS["pulse_dac"] = dict(saw=0.0, cutoff=1600.0, env_amt=1.5, res=0.25, keytrack=0.6, vol=0.85, vel_sens=0.5,
+                            fenv=("adsr", 0.002, 0.2, 0.4, 0.1), aenv=("adsr", 0.003, 0.3, 0.6, 0.08),
+                            dsp=dict(kind="osc", pw=0.25, osc=[("pulse", 0.6, 0.0), ("pulse", 0.35, 12.0)]))
 
 def _transpose(steps, d):
     return [(n + d if n else 0, ln, fl) for n, ln, fl in steps]
