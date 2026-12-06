@@ -1,0 +1,40 @@
+=== midi
+--- midi
+PASS identity request (MIDI OUT -> IN): reply f0 7e 00 06 02 7d 00 00 00 00 00 01 00 00 f7 after 0.4 ms
+PASS program change: card preset 23, slot 2
+PASS note on / off: gate after NOTE_ON 1, after NOTE_OFF 0; {'packets': 47, 'crc': 0, 'late': 0, 'other': 0}
+PASS phrase: {'packets': 819, 'crc': 0, 'late': 0, 'far': 0, 'qfull': 0, 'slips': 0, 'other': 0}
+PASS patch slots: presets 23 10 0 23, slots 2 3 0 2
+PASS modal strikes: {'underruns': 0, 'late_ticks': 0}, tick_run_max 28460 cycles
+PASS CTRL / PARAM: pitch (1/256 semitone) 15360 -> bend up 15871, down 14848, centre 15360; 'other' +0 for PARAM 32 / 33 and CTRL 1, +1 for PARAM 60
+  firmware: 33 USB-MIDI packets, 36 events, arrival -> execution edge 1025 / 1420 / 1971 us, arrival -> publish max 39 us
+controller: {'frame': 16001, 'enum': 3, 'card': 1, 'uid': 'fa97abcd-6286bc22', 'fw': 3, 'caps': 0, 'D': 4, 'L': 2, 'tx_over': 0, 'fifo_late': 0, 'sent': 157, 'rx': 3080, 'replies': 54, 'rx_crc': 0, 'rx_framing': 0, 'hellos': 2, 'voices': 1, 'vflags': 0, 'gen': 0}
+usb: {'port': 'usbd', 'conf': 1, 'dtr': 1, 'addr': 7, 'pullup': 1, 'dp': 0, 'dm': 1, 'dp_boot': 0, 'resets': 6, 'suspends': 3, 'resumes': 0, 'setups': 71, 'stalls': 9, 'errors': 0, 'midi_pkts': 38, 'midi_bytes': 176, 'midi_held': 0, 'midi_in': 3, 'cdc_rx': 547, 'cdc_tx': 8812, 'cdc_held': 0, 'cdc_drop': 128, 'packets': 33, 'events': 36, 'sysex': 0, 'ident': 0, 'ident_lost': 0, 'stack_free': 12052, 'rst': 18000000, 'intsyscr': 0, 'lat_n': 33, 'lat_min': 1025, 'lat_max': 1971, 'lat_mean': 1420, 'lat_proc_max': 39, 'lat_proc_mean': 15, 'elat_n': 0, 'elat_min': 0, 'elat_max': 0, 'elat_mean': 0, 'elat_proc_max': 0, 'elat_proc_mean': 0}
+=== flood
+--- flood
+PASS flood: 20000 notes / bend / wheel (to the bus) (bus saturated: late events expected): 20000 messages sent in 1.83 s, 20000 events in 1250 packets arrived (9813 / s, 62 B per packet); endpoint held (NAK) 1245 times; bus: 79.9 B/frame, peak 95, full 83 %, late 19991, drops 0, backlog max 1989 B; card errors none; irq_max 0 us; arrival -> publish max 8904 us
+PASS flood: 20000 unmapped CCs (USB intake only): 20000 messages sent in 0.08 s, 20000 events in 1250 packets arrived (131911 / s, 63 B per packet); endpoint held (NAK) 1246 times; bus: 7.2 B/frame, peak 23, full 0 %, late 0, drops 0, backlog max 11 B; card errors none; irq_max 0 us; arrival -> publish max 602 us
+controller: {'frame': 22299, 'enum': 3, 'card': 1, 'uid': 'fa97abcd-6286bc22', 'fw': 3, 'caps': 0, 'D': 4, 'L': 2, 'tx_over': 0, 'fifo_late': 1249, 'sent': 20165, 'rx': 3336, 'replies': 58, 'rx_crc': 0, 'rx_framing': 0, 'hellos': 2, 'voices': 1, 'vflags': 0, 'gen': 0}
+usb: {'port': 'usbd', 'conf': 1, 'dtr': 1, 'addr': 7, 'pullup': 1, 'dp': 0, 'dm': 1, 'dp_boot': 0, 'resets': 6, 'suspends': 3, 'resumes': 0, 'setups': 73, 'stalls': 9, 'errors': 0, 'midi_pkts': 2538, 'midi_bytes': 160176, 'midi_held': 1246, 'midi_in': 3, 'cdc_rx': 628, 'cdc_tx': 20199, 'cdc_held': 0, 'cdc_drop': 128, 'packets': 1250, 'events': 20000, 'sysex': 0, 'ident': 0, 'ident_lost': 0, 'stack_free': 11716, 'rst': 18000000, 'intsyscr': 0, 'lat_n': 1250, 'lat_min': 1047, 'lat_max': 2229, 'lat_mean': 1550, 'lat_proc_max': 602, 'lat_proc_mean': 43, 'elat_n': 1, 'elat_min': 1130, 'elat_max': 1130, 'elat_mean': 1130, 'elat_proc_max': 28, 'elat_proc_mean': 28}
+=== latency
+--- latency
+PASS USB-MIDI arrival -> execution frame edge (40 messages): min 1022 us, mean 1502 us, max 1978 us (expected 1000-2000 at L = 2: the rest of the arrival frame + 1 frame); arrival -> publish mean 15 us, max 18 us; + D = 4 frames to the note
+controller: {'frame': 26556, 'enum': 3, 'card': 1, 'uid': 'fa97abcd-6286bc22', 'fw': 3, 'caps': 0, 'D': 4, 'L': 2, 'tx_over': 0, 'fifo_late': 1249, 'sent': 20207, 'rx': 3336, 'replies': 58, 'rx_crc': 0, 'rx_framing': 0, 'hellos': 2, 'voices': 1, 'vflags': 0, 'gen': 0}
+usb: {'port': 'usbd', 'conf': 1, 'dtr': 1, 'addr': 7, 'pullup': 1, 'dp': 1, 'dm': 0, 'dp_boot': 0, 'resets': 6, 'suspends': 3, 'resumes': 0, 'setups': 75, 'stalls': 9, 'errors': 0, 'midi_pkts': 2578, 'midi_bytes': 160336, 'midi_held': 1246, 'midi_in': 3, 'cdc_rx': 645, 'cdc_tx': 21849, 'cdc_held': 0, 'cdc_drop': 128, 'packets': 40, 'events': 40, 'sysex': 0, 'ident': 0, 'ident_lost': 0, 'stack_free': 11716, 'rst': 18000000, 'intsyscr': 0, 'lat_n': 40, 'lat_min': 1022, 'lat_max': 1978, 'lat_mean': 1502, 'lat_proc_max': 18, 'lat_proc_mean': 15, 'elat_n': 0, 'elat_min': 0, 'elat_max': 0, 'elat_mean': 0, 'elat_proc_max': 0, 'elat_proc_mean': 0}
+=== cdc
+--- cdc
+PASS CDC: bench commands: '?' -> '!', status over CDC: enum 3, card 1, frame 29827
+PASS CDC: 1000 'e' commands, unmapped CC 20 (no bus traffic), back to back: 7342 commands/s (0.136 ms each, reply included); arrival -> publish mean 6 us, max 15 us; arrival -> execution frame edge 1015 / 1529 / 2002 us (min / mean / max, L = 2); card errors none; frame interrupt latency max 0 us, tx_over +0, fifo_late +0
+PASS CDC: 1000 'e' commands, note on / off, at most 2 per frame: 1007 commands/s (0.993 ms each, reply included); arrival -> publish mean 15 us, max 36 us; arrival -> execution frame edge 1016 / 1746 / 2009 us (min / mean / max, L = 2); card errors none; frame interrupt latency max 0 us, tx_over +0, fifo_late +0
+Traceback (most recent call last):
+  File "/home/tim/Agents/07_TouchSynth/usbtest.py", line 655, in <module>
+    main()
+    ~~~~^^
+  File "/home/tim/Agents/07_TouchSynth/usbtest.py", line 630, in main
+    t_cdc(b, a.n or 1000)
+    ~~~~~^^^^^^^^^^^^^^^^
+  File "/home/tim/Agents/07_TouchSynth/usbtest.py", line 311, in t_cdc
+    c = buslib.Bench(p)
+  File "/home/tim/Agents/07_TouchSynth/buslib.py", line 102, in __init__
+    raise IOError("bench controller: no sync")
+OSError: bench controller: no sync

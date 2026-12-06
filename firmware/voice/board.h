@@ -33,8 +33,17 @@
 /* Voice card (hw/voice.py, docs/spec.md 3.2; TSSOP-20 pin numbers, the same port pins on any V006 package):
  *   PD4 SYNC_IN (EXTI)   PD5 TX_OUT (bus return)   PD6 RX_IN (bus)   PD0 LED_PLAY   PC3 LED_STAT
  *   PC6 TIM1 CH1 VCA trim   PC7 CH2 CV_CUT   PC0 CH3 CV_RES   PD3 CH4 CV_VCA   PC2 TIM2 CH2 DAC   PC1 TIM2 CH4 DAC low
- *   PC4 ADC A2 loopback   PA2 A0 / PD2 A3 self-test (option)   PA1 clock in (option)   PC5 spare
+ *   PC4 ADC A2 loopback   PA2 A0 / PD2 A3 self-test (option)   PA1 clock in (option)   PC5 TIM2 CH1 pan (PAN_B)
  * No DCO, no 74HC595: CV channel 0 is the VCA trim, hw_leds_dac() drives the two LEDs and the trim. */
+#define PIN_PAN      PC5                               /* stereo pan PWM (S13): duty high = right */
+/* [2026-11-28] Board 1 features the card does not need (it has no DCO and plays what the bus sends): the tune
+   player with the demo and multitrack tunes (about 29 KB), the DCO pitch path and their console commands */
+#ifndef HAS_TUNES                                      /* make TUNES=1: with the tunes (recording the test tunes) */
+#define HAS_TUNES    0
+#endif
+#define HAS_DCO      0
+#define HAS_CAL_RUN  (!HAS_TUNES)                       /* the calibration routines (cal.c, about 8 KB with the
+                                                           soft float); a TUNES build only loads and applies them */
 #define PIN_SYNC     PD4
 #define PIN_TX       PD5
 #define PIN_MIDI_RX  PD6                               /* bus RX */
@@ -49,6 +58,8 @@
 #define PIN_AUDIO    PC4
 #define ADC_CH_AUDIO 2
 #else
+#define HAS_TUNES    1                                 /* board 1: demo and multitrack tunes, analog DCO */
+#define HAS_DCO      1
 #define PIN_LATCH    PD4
 #define PIN_AUDIO    PD5
 #define PIN_MIDI_RX  PD6
@@ -98,12 +109,14 @@
 #define T_UIF      0x0001
 #define T_UDE      0x0100   /* DMAINTENR: DMA request on update */
 #define T_CC1DE    0x0200   /* DMAINTENR: CC1 DMA request */
+#define T_CC4DE    0x1000   /* DMAINTENR: CC4 DMA request */
 #define T_CCDS     0x0008   /* CTLR2: the CCx DMA requests at the update event */
 #define T_UG       0x0001
 #define T_MOE      0x8000
 #define T_OC_PWM1_LO  0x0068   /* OCxM = 110 (PWM1) + OCxPE, channel 1 / 3 half of CHCTLRx */
 #define T_OC_PWM1_HI  0x6800   /* same for channel 2 / 4 */
 #define T_OC_FRZ_LO   0x0008   /* OCxM = 000 (frozen: compare flag only) + OCxPE, channel 1 / 3 */
+#define T_OC_FRZ_HI   0x0800   /* same for channel 2 / 4 */
 #define T_CC1E     0x0001
 #define T_CC1P     0x0002
 #define T_CC2E     0x0010

@@ -140,7 +140,6 @@ static void cv_init(void)
 #if BOARD_CARD                                      /* no DCO on the card: TIM2 only runs the DAC */
 void hw_dco_set(uint16_t psc, uint16_t arr, uint8_t pw) { (void)psc; (void)arr; (void)pw; }
 void hw_dco_waves(int sub, int noise) { (void)sub; (void)noise; }
-static void dco_init(void) {}
 #else
 static volatile uint8_t sub_on;
 static uint8_t sub_state;
@@ -222,6 +221,84 @@ static void tim2_reset(void)                        /* TIM2 back to its reset st
 	RCC->PB1PRSTR &= ~RCC_TIM2RST;
 }
 
+#if BOARD_CARD
+/* [2026-11-28] Stereo pan (spec 3.1, S13): TIM2 CH1 on PC5, centre-aligned PWM1 on the DAC's carrier, so the
+   pan never adds a second frequency. PC5 high = right (PAN_B above VREF steers to the R pair). While the DAC is
+   off TIM2 runs for the pan alone (PAN_ARR, the default carrier): before, PC5 was never driven and floated, which
+   put about 97 % of the voice on the right. */
+/* [2026-11-28] Dither: one compare step is 2.3 mV on PAN_B, too coarse for the pan centre (calibration). DMA1
+   channel 7 (TIM2_CH4 request: CH4 compare-only at arr / 4 on the up-count, once per carrier period) writes CH1CVR
+   from pan_pat, 32 periods of a first-order sigma-delta pattern: the duty averages to 1/32 of a step (0.07 mV); the
+   pattern repeats at 5.9 kHz, far above PAN_B's 66 Hz pole, so the ripple stays in the microvolts. The write lands
+   in the preload and loads at the next update, the pulse stays centred. Also while TIM2 runs the DAC (single PWM;
+   the dual-PWM option uses CH4 for its low byte, so the pan there is not dithered). */
+#define PAN_ARR 128
+#define PAN_PAT 32
+static uint16_t pan_d = 1984;                       /* duty in 1/4096: centre until the engine sets it */
+static uint16_t pan_arr = PAN_ARR;                  /* arr of the carrier TIM2 runs */
+static uint16_t pan_pat[PAN_PAT];
+
+static void pan_fill(void)                          /* the dither pattern for pan_d at pan_arr */
+{
+	if (pan_d >= 4096) {                            /* always high */
+		for (int i = 0; i < PAN_PAT; i++)
+			pan_pat[i] = pan_arr + 1;
+		return;
+	}
+	uint32_t q = ((uint32_t)pan_d * pan_arr + 64) >> 7;   /* the compare in 1/32 steps: d / 4096 x arr x 32 */
+	uint16_t base = q >> 5, frac = q & 31, acc = 0;
+	for (int i = 0; i < PAN_PAT; i++) {
+		acc += frac;
+		if (acc >= PAN_PAT) {
+			acc -= PAN_PAT;
+			pan_pat[i] = base + 1;
+		} else {
+			pan_pat[i] = base;
+		}
+	}
+}
+
+static void pan_dma(void)                           /* DMA1 ch7: pan_pat -> CH1CVR on every CC4 request */
+{
+	RCC->AHBPCENR |= RCC_AHBPeriph_DMA1;              /* (hw_init runs this before cv_init enables it) */
+	DMA1_Channel7->CFGR = 0;
+	DMA1_Channel7->PADDR = (uint32_t)&TIM2->CH1CVR;
+	DMA1_Channel7->MADDR = (uint32_t)pan_pat;
+	DMA1_Channel7->CNTR = PAN_PAT;
+	DMA1_Channel7->CFGR = DMA_DIR_PeripheralDST | DMA_CFGR1_MINC | DMA_CFGR1_CIRC | DMA_CFGR1_PSIZE_0 |
+	                      DMA_CFGR1_MSIZE_0 | DMA_CFGR1_EN;   /* 16 bit, lowest priority */
+}
+
+static void pan_timer(void)                         /* TIM2 for the pan alone (DAC off) */
+{
+	tim2_reset();
+	pan_arr = PAN_ARR;
+	pan_fill();
+	TIM2->ATRLR = PAN_ARR;
+	TIM2->CHCTLR1 = T_OC_PWM1_LO;                   /* CH1 PWM1, preload */
+	TIM2->CHCTLR2 = T_OC_FRZ_HI;                    /* CH4 compare only: the dither request */
+	TIM2->CH1CVR = pan_pat[0];
+	TIM2->CH4CVR = PAN_ARR / 4;
+	TIM2->CCER = T_CC1E;
+	pan_dma();
+	TIM2->DMAINTENR = T_CC4DE;
+	TIM2->SWEVGR = T_UG;
+	TIM2->CTLR1 = T_ARPE | T_CMS2 | T_CEN;
+}
+
+void hw_pan_set(uint16_t duty)                      /* duty in 1/4096 */
+{
+	pan_d = duty > 4096 ? 4096 : duty;
+	pan_fill();                                     /* the DMA picks the new pattern up within 32 periods */
+#if DAC_DUAL
+	if (dac_on)                                     /* CH4 is the low byte there: no dither, nearest step */
+		TIM2->CH1CVR = pan_d >= 4096 ? pan_arr + 1 : (uint16_t)(((uint32_t)pan_d * pan_arr + 2048) >> 12);
+#endif
+}
+#else
+void hw_pan_set(uint16_t duty) { (void)duty; }
+#endif
+
 /* DMA1 channel 1 (TIM2_CH3 request): half / full transfer = a buffer half has played; render it again. Lowest
    interrupt priority (touchsynth.c): the control tick, the CV interrupt and the UART preempt it, and the main loop
    (console) cannot delay it. The half to render is the one the DMA is not in, so a late interrupt cannot pick the
@@ -299,12 +376,19 @@ void hw_dac_start(uint16_t arr, uint16_t half, void (*fill)(uint8_t *dst, int n,
 	tim2_reset();
 	TIM2->ATRLR = arr;                               /* up 0...arr, down again: 2 arr ticks (128: 187.5 kHz) */
 	TIM2->CHCTLR1 = T_OC_PWM1_LO | T_OC_PWM1_HI;     /* CH1 reset, CH2 pulse: PWM1, preload */
-	TIM2->CHCTLR2 = T_OC_FRZ_LO | (DAC_DUAL ? T_OC_PWM1_HI : 0);   /* CH3 compare only, CH4 low byte */
+	TIM2->CHCTLR2 = T_OC_FRZ_LO | (DAC_DUAL ? T_OC_PWM1_HI : BOARD_CARD ? T_OC_FRZ_HI : 0);   /* CH3 compare
+	                                                   only; CH4 low byte (dual) or the card's pan dither request */
+#if BOARD_CARD
+	pan_arr = arr;                                   /* CH1: the pan PWM on the same carrier */
+	pan_fill();
+	TIM2->CH1CVR = DAC_DUAL ? (pan_d >= 4096 ? arr + 1 : (uint16_t)(((uint32_t)pan_d * arr + 2048) >> 12)) : pan_pat[0];
+#else
 	TIM2->CH1CVR = 0xFFFF;                           /* CH1 (inverted) stays low: DCO held in reset */
+#endif
 	TIM2->CH2CVR = arr / 2;
 	TIM2->CH3CVR = arr / 2;                          /* the DMA request, on the up-count (CMS = 10) */
-	TIM2->CH4CVR = 0;
-	TIM2->CCER = (BOARD_CARD ? 0 : T_CC1E | T_CC1P) | T_CC2E |       /* CH1 on PC5: board 1's DCO reset only; */
+	TIM2->CH4CVR = (BOARD_CARD && !DAC_DUAL) ? arr / 4 : 0;   /* card, single PWM: the dither request */
+	TIM2->CCER = (BOARD_CARD ? T_CC1E : T_CC1E | T_CC1P) | T_CC2E |  /* CH1 on PC5: card pan, board 1 DCO reset; */
 	             (DAC_DUAL ? T_CC4E : 0);            /* never CC3E: its pin is PD2 (mux S2 / self-test) */
 #if DAC_DUAL
 	TIM2->DMACFGR = (2 << 8) | 14;                   /* burst: DBL = 2 (3 transfers) from DBA = 14 (CH2CVR) */
@@ -320,7 +404,12 @@ void hw_dac_start(uint16_t arr, uint16_t half, void (*fill)(uint8_t *dst, int n,
 	DMA1->INTFCR = DMA_CGIF1 | DMA_CHTIF1 | DMA_CTCIF1;
 	DMA1_Channel1->CFGR = DMA_DIR_PeripheralDST | DMA_CFGR1_MINC | DMA_CFGR1_CIRC | DMA_CFGR1_PSIZE_0 |
 	                      DMA_CFGR1_PL_1 | DMA_CFGR1_HTIE | DMA_CFGR1_TCIE | DMA_CFGR1_EN;   /* bytes -> 16 bit */
+#if BOARD_CARD && !DAC_DUAL
+	pan_dma();
+	TIM2->DMAINTENR = TIM2_DMAINTENR_CC3DE | T_CC4DE;
+#else
 	TIM2->DMAINTENR = TIM2_DMAINTENR_CC3DE;
+#endif
 	dac_stats_clear();
 	NVIC_ClearPendingIRQ(DMA1_Channel1_IRQn);
 	NVIC_EnableIRQ(DMA1_Channel1_IRQn);
@@ -345,7 +434,11 @@ void hw_dac_stop(void)
 	funPinMode(PIN_SUB, GPIO_Speed_10MHz | GPIO_CNF_OUT_PP);
 #endif
 	tim2_reset();
+#if BOARD_CARD
+	pan_timer();                                     /* the pan keeps its PWM */
+#else
 	dco_init();                                      /* the engine sets the DCO period at the next tick */
+#endif
 }
 
 int hw_dac_active(void) { return dac_on; }
@@ -378,13 +471,29 @@ void hw_dac_stats(dac_stats_t *s, int clear) { (void)clear; if (s) *s = (dac_sta
 
 #if BOARD_CARD
 /* ------------------------------------------------------------------ card: LEDs, VCA trim, SYNC */
+static uint16_t leds_last;                          /* [2026-11-28] for hw_trim_set / hw_trim */
+static uint8_t trim_last = 128;
+
 void hw_leds_dac(uint16_t leds, uint8_t dac)        /* PLAY LED when any key LED is on; trim on CV channel 0 */
 {
+	leds_last = leds;
+	trim_last = dac;
 	funDigitalWrite(PIN_LED_PLAY, leds ? 1 : 0);
+	funDigitalWrite(PIN_LED_STAT, (leds & 2) ? 1 : 0);   /* [2026-12-06] bit 1: STAT (console leds 3: both) */
 	cv_load(CV_AMP, (uint16_t)dac << 4);            /* 8-bit trim code on the 12-bit CV (128 = 1.65 V, mid-range) */
 }
 
 void hw_led_stat(int on) { funDigitalWrite(PIN_LED_STAT, on ? 1 : 0); }
+
+/* [2026-12-06] the LEDs in use (control tick): PLAY while the voice is gated, STAT the bus state; the console's
+   `leds` (non-zero) overrides both until `leds 0` */
+void hw_leds_auto(int play, int stat)
+{
+	if (leds_last)
+		return;
+	funDigitalWrite(PIN_LED_PLAY, play ? 1 : 0);
+	funDigitalWrite(PIN_LED_STAT, stat ? 1 : 0);
+}
 
 /* SYNC (PD4, EXTI4, rising edge): SysTick timestamp of every frame start; the HSI-against-crystal ratio comes from
    the count and timestamps (console: sync) */
@@ -421,6 +530,7 @@ static void sync_init(void)
 }
 #else
 void hw_led_stat(int on) { (void)on; }
+void hw_leds_auto(int play, int stat) { (void)play; (void)stat; }
 void hw_sync_get(uint32_t *n, uint32_t *first, uint32_t *last) { *n = *first = *last = 0; }
 
 /* ------------------------------------------------------------------ 595 chain */
@@ -434,8 +544,13 @@ static void sr_byte(uint8_t b)
 }
 
 /* chain: MCU -> U7 (LEDs 0-7) -> U8 (LEDs 8-15) -> U9 (trim DAC): the DAC byte goes first */
+static uint16_t leds_last;                          /* [2026-11-28] for hw_trim_set / hw_trim */
+static uint8_t trim_last = 128;
+
 void hw_leds_dac(uint16_t leds, uint8_t dac)
 {
+	leds_last = leds;
+	trim_last = dac;
 	/* SRCLK is shared with mux select S1 (CD4051 of the rev 0.1 touch pads): start from a low clock, or the first
 	   rising edge would be missing and the first bit (DAC MSB) lost */
 	GPIOC->BSHR = 1 << (4 + 16);
@@ -622,6 +737,8 @@ void hw_init(void)
 	funPinMode(PIN_CV_RES, GPIO_Speed_10MHz | GPIO_CNF_OUT_PP_AF);
 	funPinMode(PIN_CV_VCA, GPIO_Speed_10MHz | GPIO_CNF_OUT_PP_AF);
 	funPinMode(PIN_PULSE, GPIO_Speed_10MHz | GPIO_CNF_OUT_PP_AF);    /* DAC */
+	pan_timer();                                    /* centre until the engine sets the pan */
+	funPinMode(PIN_PAN, GPIO_Speed_10MHz | GPIO_CNF_OUT_PP_AF);
 	funDigitalWrite(PIN_SUB, 0);      funPinMode(PIN_SUB, GPIO_Speed_10MHz | GPIO_CNF_OUT_PP);
 	funDigitalWrite(PIN_LED_PLAY, 0); funPinMode(PIN_LED_PLAY, GPIO_Speed_10MHz | GPIO_CNF_OUT_PP);
 	funDigitalWrite(PIN_LED_STAT, 0); funPinMode(PIN_LED_STAT, GPIO_Speed_10MHz | GPIO_CNF_OUT_PP);
@@ -669,3 +786,6 @@ void hw_init(void)
 	midi_init();
 }
 #endif
+
+void hw_trim_set(uint8_t t) { hw_leds_dac(leds_last, t); }    /* [2026-11-28] VCA trim, the LEDs unchanged */
+uint8_t hw_trim(void) { return trim_last; }

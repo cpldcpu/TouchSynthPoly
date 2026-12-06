@@ -5,14 +5,13 @@ small plug-in card: a CH32V006 generates the oscillators digitally on a PWM DAC 
 controls an analog transistor-ladder filter and VCA. A backplane with a CH32V203 holds the USB interface
 (USB-MIDI), the voice bus, the 5 V supply and the stereo mixer.
 
-**Status (2026-10-20):** both boards are designed, simulated and laid out, nothing of the new hardware is built
-yet: the voice card (50 × 50 mm, 4 layers) and the backplane (100 × 100 mm, 4 layers; USB-C device and USB-A host
-port, slot 1 convertible to an effects slot) are routed and DRC clean. The voice bus runs on the bench (a CH32V203
-development board as controller, a CH32V006 evaluation board as voice card, plus 7 virtual voices for load tests):
-every patch, three oscillators included, plays under 8-voice bus load without a dropout; the controller is a
-USB-MIDI + CDC device there, and a USB-MIDI host for keyboards works in a self-loop. The voice firmware's oscillator
-engine was developed on TouchSynth board 1 (rev 0.1). The design report collects it all, including the software
-requirements and architecture (drafts for review):
+**Status (2026-12-06):** the first build runs: one backplane (100 × 100 mm, 4 layers) with eight voice cards
+(50 × 50 mm, 4 layers), all eight brought up and calibrated through the backplane. The cards play together on the
+voice bus, driven over USB-MIDI or from pieces stored in the backplane's SPI flash (the reset button plays the next
+one, no PC needed). Recordings and a video of the synth playing are on the project page
+([site/](site/README.md)). Still open: a USB-MIDI keyboard on the host port, the 5 V power path, and a
+few measurements (see the remaining-work table in [docs/card_bringup.md](docs/card_bringup.md)). The design report
+collects it all, including the bring-up results and the software requirements and architecture:
 [docs/report/touchsynth_poly_report.pdf](docs/report/touchsynth_poly_report.pdf).
 
 This project is a fork of [TouchSynth](https://github.com/cpldcpu/TouchSynth) (rev 0.1: a monophonic touch synth
@@ -26,7 +25,7 @@ Design: cpldcpu & Claude Opus 5.5.
 
 | Document | Content |
 |---|---|
-| [docs/report/touchsynth_poly_report.pdf](docs/report/touchsynth_poly_report.pdf) | design report (LaTeX, 81 pages): architecture, both boards, simulations, voice bus, software requirements and architecture, firmware, verification, BOM, schematics |
+| [docs/report/touchsynth_poly_report.pdf](docs/report/touchsynth_poly_report.pdf) | design report (LaTeX, 105 pages): architecture, both boards, simulations, voice bus, software requirements and architecture, firmware, verification, BOM, schematics |
 | [docs/design.md](docs/design.md) | requirements, architecture, budgets, verification plan, open points |
 | [docs/backplane.md](docs/backplane.md) | backplane / controller PCB (0.3, drawn in KiCad) |
 | [docs/controller.md](docs/controller.md) | controller plan (hardware, firmware, development path) |
@@ -35,13 +34,13 @@ Design: cpldcpu & Claude Opus 5.5.
 | [docs/spec.md](docs/spec.md) | architecture: voice card, backplane, voice bus, clock synchronisation, decisions, open points |
 | [app/](app/README.md) | browser app: editor, librarian, setup, card status, console; with an emulator of the instrument |
 | [docs/sysex.md](docs/sysex.md) | SysEx and NRPN protocol of the host software (draft) |
-| [docs/devlog.md](docs/devlog.md) | development log since the fork |
+| [site/](site/README.md) | project website: video, recordings, how it works, boards, bring-up |
 | [docs/README.md](docs/README.md) | index of the documents, schematics, results, figures and audio |
 
 ## Repository layout
 
 ```
-docs/        specification, devlog, results (CSV), figures, schematics (PDF), the design report, audio examples
+docs/        specification, results (CSV), figures, schematics (PDF), the design report, audio examples
 sim/         ngspice studies (S8 PWM DAC, S9 oscillators, S10 5 V analog core, S11 reconstruction filter, S12 mixer,
              S13 stereo pan) and the behavioural model
 firmware/    voice/: CH32V006 voice card firmware (bus receiver, voice engine, PWM DAC); bench_ctrl/: CH32V203

@@ -232,20 +232,22 @@ def quiet_length(s, thr_db=-48.0, win=64):
     return last
 
 
-def play(mod, clock=PAL_CLOCK, max_seconds=1800.0, quiet_db=-48.0, start_order=0):
-    """Run the replayer. Returns (notes, ticks, stats). ticks: list of (t, order, row, tick, speed, tempo, row_index)."""
+def play(mod, clock=PAL_CLOCK, max_seconds=1800.0, quiet_db=-48.0, start_order=0, pans=None, speed0=6, tempo0=125):
+    """Run the replayer. Returns (notes, ticks, stats). ticks: list of (t, order, row, tick, speed, tempo, row_index).
+    [2026-12-06] For XM (xm2mod.py): pans (initial channel pans, default Amiga L R R L), the initial speed / tempo,
+    patterns of any length, and a period of -1 for a key-off (ends the note: the card's envelope releases it)."""
     n = mod.channels
-    chs = [Chan(0 if (i % 4) in (0, 3) else 255) for i in range(n)]    # Amiga L R R L, overridden by 8xx / E8x
+    chs = [Chan(pans[i] if pans else (0 if (i % 4) in (0, 3) else 255)) for i in range(n)]   # overridden by 8xx / E8x
     quiet = [quiet_length(s, quiet_db) for s in mod.samples]
     notes, ticks = [], []
     stats = {"speed": Counter(), "tempo": Counter(), "rows": 0, "stop": "", "tempo_changes": 0, "speed_changes": 0,
              "loops": 0, "breaks": 0, "jumps": 0, "pattern_delay": 0}
-    speed, tempo = 6, 125
+    speed, tempo = speed0, tempo0
     order, row, t, row_idx = start_order, 0, 0.0, 0
     visited = set()
 
     def smp_of(i):
-        return mod.samples[i - 1] if 1 <= i <= 31 else None
+        return mod.samples[i - 1] if 1 <= i <= len(mod.samples) else None
 
     def close(ch, t_end, reason):
         nt = ch.note
@@ -320,6 +322,10 @@ def play(mod, clock=PAL_CLOCK, max_seconds=1800.0, quiet_db=-48.0, start_order=0
                 ch.vol = s_new.volume
             ch.eff, ch.par = eff, par
             delayed = eff == 0xE and x == 0xD and y > 0
+            if per == -1:                                # XM key-off
+                close(ch, t, "keyoff")
+                ch.last = None
+                per = 0
             if per:
                 per_a = clampp(finetune_period(per, ch.ft if ch.ft else (smp_of(ch.sample).finetune if smp_of(ch.sample) else 0)))
                 if eff in (3, 5):
@@ -471,13 +477,13 @@ def play(mod, clock=PAL_CLOCK, max_seconds=1800.0, quiet_db=-48.0, start_order=0
                 stats["breaks"] += 1
             order = jump_order if jump_order is not None else order + 1
             row = break_row if break_row is not None else 0
-            if row > 63:
+            if row >= len(mod.patterns[mod.orders[order]]) if order < len(mod.orders) and mod.orders[order] < len(mod.patterns) else row > 63:
                 row = 0
         elif loop_to is not None:
             row = loop_to
         else:
             row += 1
-            if row >= 64:
+            if row >= len(pat):
                 row = 0
                 order += 1
     for ch in chs:

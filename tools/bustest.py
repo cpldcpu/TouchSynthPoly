@@ -7,6 +7,8 @@ LINKE_V203, MINICHLINK, SCOPE_HOST); copy buslib.py, labconf.py, scope.py and la
   python3 bustest.py notes crc           # single tests
   python3 bustest.py counters            # the card's counters, STATUS and the controller's status line
   python3 bustest.py nrst                # [2026-10-20] reset through NRST, push-pull (bench: wire PB12 -> V006 NRST)
+  python3 bustest.py cal                 # [2026-11-28] CALIBRATE, STATUS busy / calibrated, CAL_DATA (record,
+                                         # checksum); about 15 s, audible on the line out
   python3 bustest.py carrier             # scope: the DAC carrier on PC2 with a DAC patch, none without
   python3 bustest.py latency [--n 10] [--delay 4] [--lead 2] [--mark 1]
         scope (CH1 = SYNC, CH2 = PC2, the DAC PWM): the controller shortens the SYNC pulse of the execution frame
@@ -259,6 +261,42 @@ def t_ctrl(b):
     check("CTRL / PARAM", ok, f"pitch (1/256 semitone) {c0['pitch']} -> bend up {c1['pitch']}, down {c2['pitch']}, "
           f"centre {c3['pitch']}; 'other' +{c3['other'] - c0['other']} for PARAM 32 / 33 and CTRL 1, "
           f"+{c4['other'] - c3['other']} for PARAM 60")
+
+
+def t_cal(b, what=0x0F, seconds=25):
+    """[2026-11-28] CALIBRATE (docs/calibration.md): the card runs the loopback calibration from its main loop (about
+    13 s for all four; the bus runs on in the control tick, so the card answers meanwhile), stores it (the flash page
+    write stalls the core for a few ms: a late tick or a slip is possible) and reports it in STATUS
+    (bit 1 calibrated, bit 2 busy) and CAL_DATA (the record, checksum checked here)."""
+    r0 = b.cal_data()
+    check("CAL_DATA before", r0 is not None and r0["sum_ok"], f"{r0}")
+    c0 = b.counters()
+    b.body(0x01, buslib.CALIBRATE, bytes([what]), lead=2)
+    time.sleep(0.5)
+    st = b.card_status()
+    busy = st is not None and bool(st["flags"] & 4)
+    t0, done = time.time(), None
+    while time.time() - t0 < seconds:
+        time.sleep(1.0)
+        st = b.card_status()
+        if st is not None and not st["flags"] & 4:
+            done = time.time() - t0 + 0.5
+            break
+    r1 = b.cal_data()
+    c1 = b.counters()
+    ok = (done is not None and r1 is not None and r1["sum_ok"] and r0 is not None and r1["runs"] == r0["runs"] + 1 and
+          (r1["valid"] & what) == what and bool(st["flags"] & 2) == ((r1["valid"] & 0x0F) == 0x0F))
+    check("CALIBRATE", ok, f"busy flag after 0.5 s {busy}, done after about {done and round(done, 1)} s (card: "
+          f"{r1 and r1['ms']} ms), runs {r0 and r0['runs']} -> {r1 and r1['runs']}, valid "
+          f"{hex(r1['valid']) if r1 else None}, STATUS flags {hex(st['flags']) if st else None}")
+    if r1:
+        print(f"     trim {r1['trim']} (residual {r1['trim_res'] / 10} mV), pan {r1['pan']}, res threshold "
+              f"{r1['res_lo']} / {r1['res_thr']} / {r1['res_hi']}, cutoff knots {r1['cut_n']} (ceiling "
+              f"{r1['cut_top']} Hz, check {r1['cut_chk'] / 10} cent): {list(zip(r1['cut_c'], r1['cut_u']))}")
+    d = delta(c0, c1, "packets", "crc", "late", "far", "qfull", "slips", "late_ticks", "underruns", "other")
+    print(f"     bus counters over the run (reported, not checked): {d}")
+    st = b.card_status()
+    check("synced after CALIBRATE", st is not None and st.get("state") == "synced", f"{st}")
 
 
 def t_stress(b, seconds=20, period=0.0, progs=(DAC_PRESET, MODAL_PRESET, PLAIN_PRESET, 17)):

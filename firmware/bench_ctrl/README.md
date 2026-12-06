@@ -16,6 +16,25 @@ path the backplane will use to update its cards. The full pin and command refere
 | USB | PB6 / PB7 (USBFS) | composite USB-MIDI + CDC (the CDC port carries the same commands as USART1); the development board wires its USB-C to USBFS |
 | USB host (`USBH=1`) | PB6 / PB7 (USBFS), PB8 HOST_EN, PB9 HOST_FLT_N | [2026-10-20] USB-MIDI host (`usbhost.c`): root port, full / low speed, MIDI streaming IN (and OUT); the packets enter the same MIDI → bus path; the USB device then on USBD (PA11 / PA12); bench commands `H`, `h`, `I` |
 
+## Backplane build (`make BP=1`)
+
+*[2026-11-28/29]* The same firmware on the TouchSynth Poly backplane rev 0.1 (docs/backplane.md), its controller until
+the real one is written: the USB device on the USB-C port (USBD), all eight slots.
+
+| Function | Pins / command | Notes |
+|---|---|---|
+| SWIO bridge on any slot | PA2–PA7, PB12, PB13; `W k` | `W k` selects slot k's SWIO line for the Ardulink bridge (`minichlink -C ardulink -c <CDC>`) and for `N`; the other lines stay open drain, released |
+| NRST through the 74HC595 | SPI1 remap (PB3 SCK, PB5 MOSI), PC13 latch, PC14 OE_N | all cards held in reset at start-up; QA = slot 1 |
+| Enumeration | `n`, `N ms` | slot by slot as in bus.md 6 (address = slot − 1), ASSIGN up to 1000 ms per slot; `n` from reset for all slots; `N ms` holds slot `W` and every slot outside the card list in reset for ms (at least 20) and enumerates them. A slot leaves the list on the first SWIO register write (a debugger restarts the card unaddressed) |
+| Requests | `R what arg` | to the card in slot `W` (to the unaddressed card if that slot has none) |
+| SYNC pulse | `Y w` | SYNC high time in µs (1–500); **2 µs by default in this build** (the 50 % square put 1/3/5 kHz into the left line out: docs/bringup_backplane.md); gaps (`g`) through the preload |
+| SYNC edge speed | `K s` | PA8 output speed 1 = 10 MHz, 2 = 2 MHz, 3 = 50 MHz (no audible difference) |
+| Status line `S` | | adds `cards` (bitmask), `slot` (being enumerated), `swio` (`W`), `nrst` (the 595's outputs) |
+
+Flashing a card through the backplane: `W k`, then `minichlink -C ardulink -c <CDC> -w card.bin flash -b` (38 KB in
+7–9 s over USB), then `N 10`. Procedure for new cards: `tools/card_bringup.py` (docs/card_bringup.md). The backplane
+has no USART1 header yet (J6 not fitted): the tests run with `--port <CDC>`.
+
 ## Build and flash (WSL)
 
 ```
@@ -24,6 +43,7 @@ make USB=usbd              # USB on USBD (PA11 / PA12, the backplane's device po
 make USBH=1                # [2026-10-20] USB-MIDI host on USBFS (PB6 / PB7) + the USB device on USBD (PA11 / PA12)
                            # (make clean first when switching between these builds: the options are not tracked)
 make BUS_BAUD=2000000      # 2 Mbaud bus (the card must be built with the same BUS_BAUD)
+make BP=1                  # [2026-11-28] the backplane rev 0.1 (implies USB=usbd; see above)
 minichlink -w bench_ctrl.bin flash -b     # WCH-LinkE on the V203's SWD
 ```
 

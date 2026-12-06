@@ -63,6 +63,7 @@ Received on each part's channel:
 | CC 1 mod wheel | adds vibrato (WHEEL_VIBRATO) and LFO depth to cutoff (WHEEL_CUTOFF) |
 | CC 5 / 65 | glide time / glide on-off |
 | CC 7 / 11 | part volume / expression |
+| CC 10 | pan of the part's voices (64 centre); bus CTRL 6 |
 | CC 64 | sustain (handled by the controller: note-offs are held back) |
 | CC 71 / 74 | resonance / cutoff (relative to the patch, ±) |
 | CC 72 / 73 / 75 | amplitude release / attack / decay (relative) |

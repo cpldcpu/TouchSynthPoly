@@ -1,0 +1,227 @@
+% Voice card loopback calibration (2026-11-28); Markdown version: docs/calibration.md, data: docs/results/cal/
+\section{Calibration}\label{sec:cal}
+Requirement F9 (Table~\ref{tab:reqf}): each card calibrates itself through its audio loopback. This section first
+describes what the card calibrates, how, when and where the results go (Section~\ref{sec:calstrategy}). It then gives
+the measurements that show the strategy works on voice card~1 (Section~\ref{sec:calvalid}). Firmware:
+\file{firmware/voice/cal.c} (record version 3); data: \file{docs/results/cal/}; figure: \file{tools/cal\_figures.py}.
+
+\subsection{Calibration strategy}\label{sec:calstrategy}
+
+\paragraph{What varies from card to card.} Table~\ref{tab:calqty} lists the analog quantities whose spread the
+firmware has to know. The oscillators are digital; their pitch depends only on the HSI clock, which HSITRIM locks to
+the bus SYNC (Section~\ref{sec:bus}). The dual-PWM weight (Section~\ref{sec:dac}) is not fitted on card~1.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Quantities the loopback calibration covers.}\label{tab:calqty}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright}p{2.4cm} >{\raggedright}p{3.6cm} X l@{}}
+\toprule
+Quantity & Source of the spread & Effect without calibration & Bit \\
+\midrule
+VCA feedthrough & VCA pair offset ($\pm$\SI{2.4}{mV}, S13) & a thump when the envelope opens: $\pm$\SI{245}{mV} at VCAOUT
+  over the trim range, \SI{2.7}{mV} at the default code on card~1 & 1 trim \\
+Cutoff law & expo pair $V_{BE}$, tail reference, VREF; the ceiling of the \SI{5}{V} core & cutoff off by a ratio,
+  tracking off by a slope (the tables are still rev~0.1's) & 2 cut \\
+Resonance onset & ladder gain, INA, resonance VCA & patch resonance 200 (the onset by convention) sings or stays dead
+  & 4 res \\
+Pan centre & pan network: \SI{3.3}{V} LDO against VREF & centre \SI{-1.2}{mV} of steering off (R share 0.488) & 8 pan \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Measurement principle.} The only analog input is the loopback: PC4 (ADC A2) sees VCAOUT, the left
+difference amplifier's output, through \SI{10}{k\ohm}\,/\,\SI{15}{k\ohm} (one count = \SI{1.343}{mV}). The capture
+shares its RAM with the DAC ring buffer, so the routines run with the DAC stopped and the engine paused, with the pan
+hard left so that L carries the whole VCA output. No external signal is needed: \emph{the filter is the test
+oscillator}. At full resonance the ladder self-oscillates at its pole frequency, a clean sine of
+\SIrange{0.7}{0.8}{V_{pp}}. For four equal poles, the $-3$\,dB cutoff of the non-resonant response lies at
+$\sqrt{2^{1/4}-1} = 0.435$ of the pole frequency, so $K = 2.2985$ converts a measured self-oscillation frequency into
+the engine's cutoff. The frequency is counted from interpolated rising crossings of the mean, with hysteresis of one
+eighth of the peak-to-peak, over \SI{25.6}{ms} at \SI{20}{\micro s} (below \SI{600}{Hz}: again over \SI{77}{ms} at
+\SI{60}{\micro s}). The rms is taken over whole periods.
+
+\paragraph{The four routines} run in the order of Table~\ref{tab:calqty}, all together (\texttt{cal}) or selected by
+the bit mask.
+\begin{enumerate}
+  \item \textbf{VCA trim.} With no signal, the step at VCAOUT when the VCA opens (CV\_VCA 0 $\to$ 4095) is linear in
+    the trim code (card~1: \SI{-1.95}{mV} per code). It is measured at codes 64 and 192, the null is interpolated,
+    and the residual is measured at it. The step is the \emph{mean over \SIrange{100}{305}{ms} after the opening},
+    against a closed-VCA baseline averaged over one mains period (\SI{20}{ms}): the opening also has a transient of
+    its own (Section~\ref{sec:caltrim}).
+  \item \textbf{Cutoff law.} The self-oscillation frequency is measured at CV\_CUT 800, 1200 \dots\ 3200 (seven
+    knots, \SI{80}{ms} settling, two readings within \SI{0.5}{\percent} or the median of three). Each knot stores
+    (code, cutoff in 1/256 octave above \SI{16}{Hz}). The engine interpolates linearly in log frequency between knots
+    and extends the first segment downward. A segment that rises less than \SI{40}{\percent} of the median segment
+    marks the \emph{ceiling}: the law ends there, and the engine holds the last knot instead of driving the filter
+    into the flat region. A check point at CV\_CUT 2200 tests the interpolation.
+  \item \textbf{Resonance threshold.} CV\_RES is bisected to 8 codes for the smallest value that self-oscillates
+    (rms $>$ \SI{34}{mV}) within \SI{150}{ms} of starting from silence. This runs at CV\_CUT 2000, then at 1200 and
+    2800 ($\pm$640 codes around the first result). Patch resonance 200 maps to the threshold, interpolated linearly
+    at the CV\_CUT the engine has just set.
+  \item \textbf{Pan centre.} The rms at the centre is compared with the rms at hard left; the R share is converted
+    into a duty offset (1428 units of 1/4096 duty per unit of share, the pan PWM dithered to 1/32 step,
+    Section~\ref{sec:card1pan}). Up to three passes, until the correction is within $\pm$2 units.
+\end{enumerate}
+
+\paragraph{When, how long, what is heard.}
+\begin{itemize}
+  \item \textbf{Triggers:} the console (\texttt{cal [mask]}) and the bus message CALIBRATE (0x31, timed, the mask
+    as payload). The card's main loop runs the routines while the bus continues in the control tick. STATUS reports
+    \emph{busy} (flag bit 2) meanwhile, and \emph{calibrated} (bit 1) once all four are in force.
+  \item \textbf{Calibration does not run at power-up.} The stored record is loaded and applied instead. The controller
+    decides when to calibrate (warm, on request), because:
+  \item \textbf{It is audible.} The routines drive the filter into self-oscillation with the VCA open, so the voice
+    sounds tones from \SI{180}{Hz} to \SI{9}{kHz} at about the level of a note on its line out. The backplane has no
+    per-slot mute, so the controller should calibrate only while the instrument is silent.
+  \item \textbf{Duration:} \SIrange{12.9}{13.0}{s} for all four on card~1. By estimate from the step counts, about half
+    of it is the three threshold bisections (about 10 steps of \SI{190}{ms} each); the trim takes about \SI{1.4}{s}, the
+    cutoff law about \SI{1.7}{s} and the pan about \SI{0.5}{s}.
+  \item \textbf{No external loopback is needed.} The supply matters: the cutoff ceiling depends on the analog rail
+    (Section~\ref{sec:calcut}), so the card should be calibrated at its operating supply.
+\end{itemize}
+
+\paragraph{Storage and use.} The record (\texttt{cal\_t}, 56~bytes, Table~\ref{tab:calrec}) lives in the last
+256-byte flash page, 0x0800F700. It is written with the V006's fast page erase and program and verified afterwards.
+The write is refused if the program image reaches the page (the largest build, with the test tunes, ends at 0xDA1C).
+At start-up the firmware checks the magic, the version and a 16-bit checksum (rotate left and add from 0x5A5A). A
+blank or older record means defaults: trim 128, no pan offset, rev~0.1's cutoff table and fixed resonance threshold.
+The bus reply CAL\_DATA (0x82) carries block~0 followed by the record, 57 of the card's 64 transmit bytes.
+
+\begin{table}[htbp]
+\centering\small
+\caption{The calibration record (\file{firmware/voice/cal.h}, little-endian).}\label{tab:calrec}
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+Field & Type & Meaning \\
+\midrule
+magic, version, valid & u16, u8, u8 & 0xCA1B, 3, the routines in force (bit mask) \\
+trim, trim\_res & u8, i8 & trim code; residual step after the trim (\SI{0.1}{mV}) \\
+pan & i16 & pan centre offset (1/4096 duty) \\
+res\_thr & u16 & resonance threshold at CV\_CUT 2000 \\
+cut\_n, pad, cut\_chk, cut\_top & u8, u8, i16, u16 & knots in force; check point error (0.1 cent); highest
+  self-oscillation frequency (Hz) \\
+cut\_u[7], cut\_c[7] & i16, u16 & knots: cutoff (1/256 octave above \SI{16}{Hz}), CV\_CUT code \\
+res\_lo, res\_hi & u16, u16 & resonance threshold at CV\_CUT 1200 and 2800 \\
+spare, ms, runs, sum & 4 $\times$ u16 & ---, duration of the last run, runs, checksum \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Not covered.}
+\begin{itemize}
+  \item \textbf{The R channel:} the loopback sees L only. Card~1's R is \SI{0.42}{dB} quieter at hard pan, which the
+    centre calibration cannot see. The unfitted option R99 (\SI{10}{k\ohm}, R into the loopback) would let the card
+    also measure R at hard right and calibrate the L/R gain.
+  \item \textbf{Temperature drift:} the expo pair drifts about \SI{0.33}{\percent/K} of the octave scale, so the card
+    should be recalibrated warm or on request.
+  \item \textbf{The cutoff ceiling:} it is a hardware limit (Section~\ref{sec:calcut}). The calibration only keeps
+    the engine out of it.
+\end{itemize}
+
+\subsection{Validation of the calibration strategy}\label{sec:calvalid}
+\file{tools/cal\_validate.py} runs three full calibrations on card~1 (programmer power, 2026-11-28). It then checks
+each result with a measurement independent of the one that produced it:
+\begin{itemize}
+  \item the cutoff law at 16 target cutoffs;
+  \item the resonance threshold at cutoffs between and beyond the calibration points, and the margins at
+    \SI{95}{\percent} and \SI{105}{\percent} of it;
+  \item the trim step in steady state at three VCA levels;
+  \item the record after a reset;
+  \item the pan centre on the oscilloscope.
+\end{itemize}
+Figure~\ref{fig:calvalid} shows the results and Table~\ref{tab:calvalid} summarises them.
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=\textwidth]{cal_validation.pdf}
+\caption{Calibration of voice card~1. (a)~Cutoff law: a dense sweep (an earlier session), the stored knots, the
+engine's law (held at the last knot below the ceiling), and a straight line through three points. (b)~Cutoff error:
+the validation through the stored law, and the sweep's points between the knots against the engine's law and against
+the line. (c)~Resonance threshold: the calibration points, the engine's interpolation with the $\pm$\SI{5}{\percent}
+band in which the margins were tested, thresholds re-measured in between and beyond, and the single value of the
+first version. (d)~VCA opening step (no signal) at trim 64, the stored code 132 and 192, with the window the
+calibration averages and the \SI{40}{ms} instant the first version read.}\label{fig:calvalid}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Validation of the loopback calibration on voice card~1 (2026-11-28).}\label{tab:calvalid}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright}p{2.9cm} X l@{}}
+\toprule
+Check & Result & Verdict \\
+\midrule
+Repeatability (3 runs) & trim 132 every time (residual $-1.1$ to \SI{-1.2}{mV}); the six knots identical to the unit
+  (1/256 octave); thresholds within 6 codes; pan offset 15--16; \SIrange{12.95}{12.96}{s} & pass \\
+Cutoff law & $\pm$9 cent from \SI{70}{Hz} to \SI{3}{kHz}, $\pm$6 cent up to \SI{2}{kHz} (one CV\_CUT code = 3.2
+  cent); \SI{50}{Hz} (below the first knot) +11.6 cent; above \SI{3}{kHz} held at the last knot & pass \\
+Cutoff ceiling & self-oscillation flat at \SIrange{8.85}{9.09}{kHz} from CV\_CUT 3000 (scope: the same at CV\_RES
+  4095 and 2700); \SI{3.9}{kHz} $-3$\,dB & open (supply) \\
+Resonance threshold & within \SI{1.1}{\percent} of the interpolation from CV\_CUT 1000 to 3000; at \SI{95}{\percent}
+  silent and at \SI{105}{\percent} oscillating at all seven cutoffs tested & pass \\
+VCA trim & opening step at the stored trim $-0.5$ / $-1.4$ / \SI{-3.0}{mV} in steady state for CV\_VCA 1000 / 2000 /
+  4095 (first version: +2.7 / +5.4 / \SI{+10.7}{mV}); a transient of 9--\SI{16}{mV} remains in the first
+  \SI{100}{ms} & pass \\
+Persistence & record unchanged after a reset, checksum valid; trim and pan applied at start-up & pass \\
+Pan centre (scope) & steering offset \SI{-0.21}{mV} (\SI{-1.20}{mV} without the offset); L/R gain \SI{+0.42}{dB}
+  remains & pass \\
+Bus (CALIBRATE, CAL\_DATA) & implemented, \file{tools/bustest.py cal}; record parser and checksum checked against
+  card~1's flash & open (bench) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Cutoff law.}\label{sec:calcut} The cutoff was set through the stored law (\texttt{cutf}), and the
+self-oscillation measured against $K$ times the target (Figure~\ref{fig:calvalid}b). The errors lean positive by 2--5
+cent, because the law is a chord between knots on a slightly concave curve. The dense sweep shows why the law needs
+knots and a ceiling:
+\begin{itemize}
+  \item \textbf{The curve bends.} A straight line through 800 / 1600 / 2400 stays within 10 cent up to 2400, but
+    reaches $-23$ cent at 2600 and $-53$ cent at 2800. The first firmware version, a line through three points,
+    missed by 24 cent at its check point.
+  \item \textbf{The ceiling.} Above CV\_CUT 3000 the filter does not go higher. The scope confirms it, so it is not
+    an artefact of the loopback's \SI{50}{kHz} sampling. The likely cause is the analog rail at programmer power: about
+    \SI{4.4}{V} after the B5819W, where S10 predicts expo saturation below \SI{4.3}{V}. VA should be measured, and the
+    ceiling checked again on the backplane's \SI{5}{V}. This probably also explains the weaker highs of the card's
+    test tunes against the model (Section~\ref{sec:card1}).
+\end{itemize}
+
+\paragraph{Resonance threshold.} The threshold falls by \SI{17}{\percent} from CV\_CUT 1000 (2646) to 3000 (2187).
+With the first version's single value, measured at 2000, the filter already sang at \SI{95}{\percent} at CV\_CUT 2800
+(\SI{102}{mV} rms). With three points and interpolation in CV\_CUT, patch resonance 190 stays silent and 210
+oscillates over the whole range tested (Figure~\ref{fig:calvalid}c).
+
+\paragraph{VCA trim.}\label{sec:caltrim} Figure~\ref{fig:calvalid}d explains the first version's steady-state error.
+The trim lever (the difference between trim 64 and 192) settles within \SI{10}{ms} and stays flat. The opening itself
+has a trim-independent transient: about \SI{+15}{mV} at \SI{10}{ms}, \SI{-6}{mV} at \SI{40}{ms}, \SI{+9}{mV} at
+\SI{150}{ms}, then a slow settling of a few mV. Read at \SI{40}{ms}, the step nulls the dip of that transient and
+leaves the steady state about \SI{12}{mV} high. Averaging over \SIrange{100}{305}{ms} moved the null from code 125 to
+132. The remaining transient scales with the VCA level and lies under a note's attack. Its origin is open: candidates
+are the step response of the CV\_VCA PWM filter and the second-order trim network.
+
+\paragraph{What the validation changed.} The first complete version passed its own checks but failed four of the
+independent ones (\file{docs/results/cal/cal\_validate\_v2.log}):
+\begin{itemize}
+  \item \textbf{Knot readings:} one knot in three runs read \SI{242}{Hz} instead of \SI{181}{Hz} (crossing noise with
+    4.6 periods in the window). Fixed with hysteresis, the slow capture and repeated readings.
+  \item \textbf{Trim:} it nulled the transient's dip, as above.
+  \item \textbf{Resonance:} the single threshold let the filter sing at high cutoffs.
+  \item \textbf{Lowest target:} the \SI{50}{Hz} target gave no reading.
+\end{itemize}
+The fixes cost \SI{7}{s} of calibration time, almost all of it in the two additional bisections.
+
+\paragraph{Verdict.} On card~1 the loopback calibration is repeatable and independently confirmed for all four
+quantities:
+\begin{itemize}
+  \item the cutoff to $\pm$9 cent from \SI{70}{Hz} to \SI{3}{kHz};
+  \item the resonance onset to within $\pm$\SI{5}{\percent} at all cutoffs;
+  \item the VCA thump to \SI{3}{mV} or less in steady state;
+  \item the pan centre to \SI{0.2}{mV} of steering.
+\end{itemize}
+The cost is \SI{13}{s} of audible test tones, which the controller has to schedule while the instrument is silent.
+Open:
+\begin{itemize}
+  \item the cutoff ceiling at programmer power (measure VA);
+  \item the bus test with the bench controller;
+  \item the L/R gain (R99);
+  \item the origin of the opening transient;
+  \item a calibration on the backplane supply, warm.
+\end{itemize}

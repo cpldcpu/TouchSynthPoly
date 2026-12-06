@@ -1,0 +1,62 @@
+Image written.
+  2.8  L    9.8 mV  R   21.1 mV  f 98999999999999993426744560981400092672.00
+  5.1  L   22.0 mV  R   20.8 mV  f 219.71
+  7.6  L  218.9 mV  R  236.2 mV  f 219.62
+  9.9  L  218.9 mV  R  236.3 mV  f 219.76
+ 12.1  L  313.1 mV  R   20.7 mV  f 219.59
+ 14.7  L  312.3 mV  R  330.2 mV  f 98999999999999993426744560981400092672.00
+ 17.3  L   21.9 mV  R  357.5 mV  f 98999999999999993426744560981400092672.00
+ 19.7  L  219.3 mV  R  236.2 mV  f 219.53
+ 22.2  L  219.2 mV  R  236.2 mV  f 219.68
+ 24.5  L   21.3 mV  R   20.8 mV  f 98999999999999993426744560981400092672.00
+ 26.5  L   21.1 mV  R   21.0 mV  f 98999999999999993426744560981400092672.00
+> id
+touchsynth 0.2 CH32V006 dac single
+ok
+> status
+preset 0 init tune -1 manual 0
+ticks 1405 stack_free 712
+rx 0 bytes, 0 errors
+cv amp 2048 cut 0 res 0 vca 0 trim 128
+pan 64
+ok
+> tune 0
+?
+> dco 60
+?
+> wave 1
+?
+> sync 200
+sync: 0 edges in 200 ms
+> preset 21
+ok
+> note 57
+ok
+> wait 4000
+ok
+> dac
+dac 128 fmt 4 half 256 dma 476 457
+renders 3814 overruns 0 fill_max 9569 cycles slack_min 219 periods
+tick_lat_max 32 tick_lat_dac_max 32 ticks_in_render 501 tick_run_max 10368
+ok
+> pan 0
+ok
+> wait 3000
+ok
+> pan 128
+ok
+> wait 3000
+ok
+> pan 64
+ok
+> wait 3000
+ok
+> status
+preset 21 cmp_dac tune -1 manual 0
+ticks 20739 stack_free 560
+rx 0 bytes, 0 errors
+cv amp 2048 cut 3920 res 0 vca 3236 trim 128
+pan 64
+ok
+> off
+ok

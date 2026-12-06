@@ -1,0 +1,9 @@
+take,sample_rate_hz,chunk,signal_rms_mv,peak_search_khz,carrier_rms_mv,re_signal_db,re_2vpk_db
+moog_bass,2e6,loudest,67.1,191.12,0.032,-66.5,-93.0
+moog_bass,2e6,quietest,1.7,183.44,0.030,-35.1,-93.5
+moog_open,2e6,loudest,156.3,181.50,0.036,-72.7,-91.8
+moog_open,2e6,quietest,1.6,182.24,0.026,-35.8,-94.7
+cmp_scale_dac,1e6,loudest,327.4,193.51,0.052,-76.0,-88.7
+cmp_scale_dac,1e6,quietest,2.0,184.96,0.045,-32.8,-90.0
+acid_dac,1e6,loudest,92.0,186.31,0.041,-67.0,-90.8
+acid_dac,1e6,quietest,2.1,190.69,0.045,-33.6,-90.0

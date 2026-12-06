@@ -2,6 +2,7 @@
 #   BOARD=card: the voice card's pin map (board.h), else board 1
 #                  make flash     (WCH-LinkE via minichlink)
 #   DAC_DUAL=1: dual-PWM DAC (TIM2 CH2 high byte, CH4 low byte on PC1; hw.h)
+#   TUNES=1: card build with board 1's tunes (recording the test tunes; board.h HAS_TUNES)
 #   BUS_TX_PP=1: card on the bench: the bus return line (PD5) push-pull during replies (no 1 kOhm pull-up; hw.c)
 #   BUS_EARLY=0: card: foreign bus packets decoded and CRC-checked before they are dropped (default 1: dropped at
 #                their dst byte; bus.c)
@@ -11,7 +12,7 @@ all : build
 TARGET:=touchsynth
 TARGET_MCU?=CH32V006
 PREFIX:=riscv64-unknown-elf
-ADDITIONAL_C_FILES:=hw.c synth.c console.c dsp.c bus.c
+ADDITIONAL_C_FILES:=hw.c synth.c console.c dsp.c bus.c cal.c pintest.c
 DAC_DUAL?=0
 BOARD?=board1
 BUS_TX_PP?=0
@@ -22,6 +23,9 @@ EXTRA_CFLAGS+=-DBOARD_CARD=1
 endif
 ifdef BUS_BAUD
 EXTRA_CFLAGS+=-DBUS_BAUD=$(BUS_BAUD)
+endif
+ifdef TUNES
+EXTRA_CFLAGS+=-DHAS_TUNES=$(TUNES)
 endif
 include ../ch32fun/ch32fun/ch32fun.mk
 

@@ -34,6 +34,7 @@ typedef struct {
 	uint8_t wave2;         /* WAVE_* mask from wave_ms after each attack (0 ms = off), e.g. tone + noise -> noise */
 	uint8_t wave_ms;
 	uint8_t dsp;           /* digital voice on the PWM DAC (CH32V006): DSP_PATCH_TABLE entry, 0 = analog DCO */
+	uint8_t vel_sens;      /* [2026-12-06] bus NOTE_ON velocity -> level and filter-envelope depth, 0 = off */
 } patch_t;
 
 typedef struct { uint8_t note, len, flags; } tune_step_t;
@@ -64,6 +65,11 @@ void synth_bus_note_off(void);
 void synth_bus_pitch(int32_t pitch);
 int synth_bus_state(int gate, int32_t pitch);       /* VOICE_STATE; 1 if the voice was corrected */
 void synth_bus_ctrl(uint8_t id, int16_t value);
+void synth_pan(int i);                              /* card: 0 hard left, 64 centre, 128 hard right (CTRL 6) */
+int synth_pan_index(void);
+#define PAN_CAL_MAX 400                             /* duty units (1/4096): about 29 mV on PAN_B */
+void synth_pan_cal_set(int units);                  /* pan centre offset (loopback calibration, console pancal) */
+int synth_pan_cal(void);
 int synth_bus_param(uint8_t id, int16_t value);     /* 1 if the ID is implemented */
 void synth_bus_tuning(int16_t t);
 void synth_bus_preset(int i);

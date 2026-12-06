@@ -79,3 +79,18 @@ private/
 archive/
 hw/backplane/*_route.log
 hw/backplane/backplane_2l.*
+
+# Layout geometry dump of hw/coupling_plot.py (regenerable with KiCad's python)
+hw/coupling_plot.json
+
+# Lossless bench recordings (large; kept locally, the mp3 copies in docs/audio are tracked)
+*.flac
+
+# Bench videos (large; kept locally)
+docs/video/
+
+# Website build output
+site/_site/
+
+# Development log (kept locally)
+docs/devlog.md

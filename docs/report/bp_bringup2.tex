@@ -1,0 +1,135 @@
+% Backplane bring-up part 2 and the card bring-up on the backplane (2026-11-28); Markdown versions:
+% docs/bringup_backplane.md (sections 6 ff.), docs/card_bringup.md; data: docs/results/backplane/, docs/results/cards/
+\subsection{Backplane: bring-up, part 2 (5\,V, USB, two cards)}\label{sec:bp2}
+With \SI{5}{V} from a lab supply and later from USB-C (the LinkE's \SI{3.3}{V} off), the backplane ran the bench
+controller's firmware built for it (\file{firmware/bench\_ctrl}, \texttt{make BP=1}). That build has:
+\begin{itemize}
+  \item the USB device on the USB-C port;
+  \item the SWIO bridge on any slot's line (command \texttt{W}~$k$);
+  \item NRST through the 74HC595;
+  \item the enumeration of bus.md~6: all cards held in reset, then slot by slot, address $=$ slot $-$ 1.
+\end{itemize}
+Table~\ref{tab:bp2} summarises part 2.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Backplane bring-up, part 2 (2026-11-28).}\label{tab:bp2}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright}p{3.0cm} X l@{}}
+\toprule
+Area & Result & Verdict \\
+\midrule
+Supply & \SI{10}{mA} idle, 11--\SI{12}{mA} with the host port on; +3V3 \SI{3.291}{V}; +5V at a slot
+  \SI{4.91}{V} (scope), \SI{4.5}{mV} rms ripple and noise; \SI{23}{mA} with one idle card, \SI{35}{mA} with two & pass \\
+Host port power & HOST\_EN switches the TPS2051C, no fault, host LED lit; the data lines now as designed & pass \\
+Slot outputs & SYNC \SI{1000.0}{Hz} on the crystal; CLK \SI{24.0}{MHz}; BCAST at \SI{1}{Mbaud}, 0--\SI{3.23}{V}, the UART
+  back to back; NRST of slot~1 follows QA only & pass \\
+USB device & full speed, MIDI and CDC enumerate; USB-MIDI identity request answered after \SI{0.3}{ms}; the D$\pm$
+  coupling of part~1 gone with VBUS present & pass \\
+One card on the bus & bus suite 15 of 15 and USB suite (MIDI, flood of 20\,000 messages, latency 1.0--\SI{2.0}{ms},
+  CDC 7342 commands/s) over the CDC port & pass \\
+Second card & blank card programmed through the backplane (\SI{35}{KB} in \SI{5.1}{s}, read back identical);
+  enumeration of all 8 slots in \SI{3.2}{s} & pass \\
+Audio through the mixer & both slots within \SI{0.3}{dB}; two voices together $+3$\,dB (Figure~\ref{fig:bpsync}, recordings
+  in \file{docs/results/backplane}) & pass \\
+SYNC in the left channel & 1\,/\,3\,/\,\SI{5}{kHz} at $-82$\,dBFS from the \SI{50}{\%} square; fixed by a \SI{2}{\micro s}
+  pulse (below) & fixed \\
+Not tested & USB host with a keyboard, USART1 on J6 (not fitted), inrush, +5V with a multimeter & open \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{SYNC in the left channel.} Recorded with a UMC202HD on the line out, the silence carried lines at 1, 3 and
+\SI{5}{kHz}, all at the same level: about $-82$\,dBFS in the left channel at the interface's minimum gain, roughly
+\SI{36}{dB} below one card playing a note. The right channel was about \SI{30}{dB} lower. The search narrowed it down
+step by step:
+\begin{itemize}
+  \item \textbf{Cause:} the lines vanish during a SYNC gap, so they come from SYNC's edges themselves. The cards'
+    \SI{1}{kHz} control tick and the bus traffic are not involved.
+  \item \textbf{Ruled out:} the cards (it stays without them), both supplies, a ground loop through the lab PC or the
+    scope, and the interface (it follows the board's L output when the cables are swapped).
+  \item \textbf{Layout:} no SYNC copper comes within \SI{2.5}{mm} of a left-channel net (\file{hw/coupling\_pads.py}). The
+    only asymmetry found: SYNC on B.Cu crosses the split in In2 (+3V3 / GND), and the left channel's branch to the
+    ADC runs over that split while the right one does not. Lifting that branch's \SI{15}{k\ohm} changed nothing.
+\end{itemize}
+The equal odd harmonics point to a coupling of the edges: each edge injects a small impulse of its own sign. For a
+pulse of high time $w$ and period $T$ the $n$-th harmonic is $(2a/T)\,|\sin(\pi n w/T)|$. The \SI{50}{\%} square is
+the worst case; a short pulse lets its two edges cancel in the audio band (Table~\ref{tab:bpsync}).
+
+\begin{table}[htbp]
+\centering\small
+\caption{SYNC high time against the lines in the backplane's left line out (no cards; UMC202HD at minimum gain).}
+\label{tab:bpsync}
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+SYNC high time & 1 / 3 / \SI{5}{kHz} [dBFS] & L rms [dBFS] & theory 1 / \SI{5}{kHz} [dB] \\
+\midrule
+\SI{500}{\micro s} (square) & $-83.8$ / $-84.2$ / $-84.5$ & $-73.1$ & 0 / 0 \\
+\SI{100}{\micro s} & $-94.4$ / $-86.3$ / $-84.5$ & $-73.4$ & $-10$ / 0 \\
+\SI{20}{\micro s} & $-110.3$ / $-100.7$ / $-94.7$ & $-73.4$ & $-24$ / $-10$ \\
+\SI{5}{\micro s} & $-131$ / $-112.2$ / $-103.9$ & $-82.3$ & $-36$ / $-22$ \\
+\SI{1}{\micro s} & $-120$ / $-109.8$ / $-105.9$ (floor) & $-89.9$ & $-50$ / $-36$ \\
+SYNC gap & $-116$ / $-107$ / $-104$ & $-88$ to $-90$ & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The cards use only the rising edge and ignore further edges within 3/4 frame. At \SI{2}{\micro s} and \SI{1}{\micro s}
+both cards stay synced, without glitches, slips or errors, and the bus suite passes. Two SYNC gap tests first lost one
+edge too many: the controller restored PWM mode after a gap only after the short pulse was over. Gaps now go through
+the timer's preload (compare value 0). The backplane build uses \SI{2}{\micro s} by default (bus.md~2): with two
+cards the left line out goes from $-73.2$ to \SI{-87.6}{dBFS} rms, about \SI{44}{dB} below one note. That is
+accepted. Board~1 measured \SI{-54}{dB} broadband (T12, limited by its 12-bit loopback). For rev~0.2: route SYNC over
+solid GND, and find why the left output stage's floor is 5--\SI{10}{dB} above the right above \SI{2}{kHz}, also
+without SYNC.
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=0.8\textwidth]{bp_sync_layout.png}
+\caption{Backplane layout per copper layer: SYNC / SYNC\_O (red), the left (blue) and right (green) audio paths, the
+filled zones (In1 GND; In2 split into +3V3 at the top and GND below). SYNC crosses the In2 split on B.Cu.
+\file{hw/coupling\_plot.py}.}\label{fig:bpsync}
+\end{figure}
+
+\subsection{Voice card bring-up on the backplane}\label{sec:cardbp}
+The second card went straight into the backplane and stayed silent. It enumerated and received notes, but its filter
+did not self-oscillate. A procedure for new cards now runs entirely through the backplane
+(\file{tools/card\_bringup.py}, \file{docs/card\_bringup.md}; Table~\ref{tab:cardbp}).
+
+\begin{table}[htbp]
+\centering\small
+\caption{Voice card bring-up on the backplane (\file{tools/card\_bringup.py} \textit{slot}).}\label{tab:cardbp}
+\begin{tabularx}{\textwidth}{@{}l X X@{}}
+\toprule
+Step & What & Pass \\
+\midrule
+1 chip & SWIO through the bridge: CH32V006, UID, read protection & UID read, protection off \\
+2 flash & card firmware written and read back & identical (38\,KB in about \SI{8}{s}) \\
+3 pins & console \texttt{pins}: each MCU pin against its load (rise time on the internal pull-up, the bus pull-up,
+  the loopback ADC with pull-up and pull-down, bridges between all pins) & 0 load errors, 0 shorts \\
+4 rest & loopback at rest & VCAOUT 2.3--\SI{2.7}{V} \\
+5 filter & self-oscillation at CV\_CUT 1500 / 2000 / 2500 & $\times$1.8--3.5 per 500 codes, $>$ \SI{100}{mV} rms \\
+6 pan & loopback (L) level at pan 0 against pan 128 & left $> 1.5\times$ right \\
+7 cal & loopback calibration (about \SI{13}{s}) & record valid \\
+8 bus & reset through the 74HC595, enumeration, HELLO, STATUS, COUNTERS & UID matches, synced, no errors \\
+9 leds & both LEDs on, then off & by eye \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Results.}
+\begin{itemize}
+  \item \textbf{Card~1} (fa97abcd-6286bc22) passes every step. Its calibration record survives reflashing through the
+    backplane.
+  \item \textbf{Card~2} (fa91abcd-6280bc22) failed step~3: MCU pin~20 (PD3, PWM\_VCA) rose in \SI{3}{\micro s} like a bare
+    pin instead of being held low by its CV network (\SI{13}{k\ohm} to GND), so it was not soldered. Without that CV
+    the VCA never opens. After the pin was reflowed the card passes every step: self-oscillation 633 / 1581 /
+    \SI{3886}{Hz}, trim code 132 as on card~1, resonance thresholds within 1\,\%.
+  \item \textbf{Not testable by the pin test:} the LEDs (a fitted LED does not hold the pin below the V006's
+    threshold) and the DAC pin (11\,k + 330\,pF rises within the measurement floor). Steps~9 and the audio check cover
+    them.
+  \item \textbf{Enumeration rule found along the way:} a console session or a flash over SWIO restarts a card
+    unaddressed behind the controller's back. A later ASSIGN then reached two unaddressed cards, both answered on the
+    open-drain return line, and both took the same address. Now a slot leaves the card list on the first SWIO register
+    write, and \texttt{N} re-enumerates the chosen slot together with every unknown slot, one at a time.
+\end{itemize}
+
+\input{bp_cards8}

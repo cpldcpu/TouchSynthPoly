@@ -1,0 +1,13 @@
+2026-11-28T20:37:28+01:00
+Bus 001 Device 007: ID 1209:0001 Generic pid.codes Test PID
+$ usbtest.py enum --port <CDC>
+--- enum
+PASS USB device: 1-1.4: 1209:0001 'TouchSynth TouchSynth Poly' serial 7CA5ABCDE6CBBE59, 12 Mbit/s, 100mA, configuration 1
+PASS interfaces and drivers: 1.0: class 01/01 -> snd-usb-audio, 1.1: class 01/03 -> snd-usb-audio, 1.2: class 02/02 -> cdc_acm, 1.3: class 0a/00 -> cdc_acm
+PASS ALSA card: card 4: TouchSynth Poly / Type: Legacy / Output 0 / Tx bytes     : 8 / Input 0 / Rx bytes     : 15
+PASS CDC port: /dev/serial/by-id/usb-TouchSynth_TouchSynth_Poly_7CA5ABCDE6CBBE59-if02 -> /dev/ttyACM1
+PASS firmware view: port usbd, configured 1, address 7, DTR 1, configurations lost 6, stack_free 12052
+controller: {'frame': 51657, 'enum': 4, 'card': 0, 'uid': '00000000-00000000', 'fw': 0, 'caps': 0, 'D': 4, 'L': 2, 'tx_over': 0, 'fifo_late': 0, 'sent': 13, 'rx': 0, 'replies': 0, 'rx_crc': 0, 'rx_framing': 0, 'hellos': 0, 'voices': 1, 'vflags': 0, 'gen': 0}
+usb: {'port': 'usbd', 'conf': 1, 'dtr': 1, 'addr': 7, 'pullup': 1, 'dp': 0, 'dm': 1, 'dp_boot': 0, 'resets': 6, 'suspends': 3, 'resumes': 0, 'setups': 63, 'stalls': 9, 'errors': 0, 'midi_pkts': 2, 'midi_bytes': 12, 'midi_held': 0, 'midi_in': 1, 'cdc_rx': 67, 'cdc_tx': 3180, 'cdc_held': 0, 'cdc_drop': 128, 'packets': 1, 'events': 1, 'sysex': 0, 'ident': 0, 'ident_lost': 0, 'stack_free': 12052, 'rst': 18000000, 'intsyscr': 0, 'lat_n': 1, 'lat_min': 1898, 'lat_max': 1898, 'lat_mean': 1898, 'lat_proc_max': 20, 'lat_proc_mean': 20, 'elat_n': 1, 'elat_min': 1306, 'elat_max': 1306, 'elat_mean': 1306, 'elat_proc_max': 13, 'elat_proc_mean': 13}
+$ usbtest.py midi --port <CDC> (first check only; the rest needs a card)
+PASS identity request (MIDI OUT -> IN): reply f0 7e 00 06 02 7d 00 00 00 00 00 01 00 00 f7 after 0.3 ms

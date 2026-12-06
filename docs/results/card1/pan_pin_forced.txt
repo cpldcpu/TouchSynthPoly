@@ -1,0 +1,41 @@
+  0.7  L   431.0 mV   R    27.5 mV
+  2.1  L    21.3 mV   R    26.6 mV
+  3.8  L   430.5 mV   R    26.9 mV
+  5.3  L   430.9 mV   R    27.1 mV
+  6.9  L   430.6 mV   R    27.0 mV
+  8.4  L    23.2 mV   R   507.3 mV
+ 10.0  L    22.1 mV   R   481.7 mV
+ 11.7  L    21.7 mV   R   470.6 mV
+ 13.3  L    22.9 mV   R    21.5 mV
+ 14.8  L   445.9 mV   R    21.4 mV
+ 16.4  L   446.0 mV   R    21.5 mV
+ 17.9  L   445.8 mV   R    21.4 mV
+ 19.5  L   431.2 mV   R    27.0 mV
+ 21.1  L   430.9 mV   R    27.1 mV
+ 22.6  L   430.4 mV   R    27.1 mV
+ 24.2  L   431.1 mV   R    27.1 mV
+ 25.8  L   430.5 mV   R    27.0 mV
+ 27.3  L   430.9 mV   R    27.0 mV
+ 28.8  L   430.7 mV   R    27.1 mV
+ 30.4  L   431.1 mV   R    27.1 mV
+> preset 21
+ok
+> note 57
+ok
+> wait 4000
+ok
+> drive c5 0
+drive c5 0
+ok
+> wait 5000
+ok
+> drive c5 1
+drive c5 1
+ok
+> wait 5000
+ok
+> drive c5 z
+drive c5 z
+ok
+> wait 5000
+ok

@@ -20,7 +20,7 @@ return line has no pull-up, so the card drives PD5 push-pull while its own reply
 | Time base | the SYNC edge (PD4, EXTI) is the control tick; SysTick bridges missing edges (counted), the VCA mutes after 10 ms without SYNC and the card relocks; edges less than 3/4 frame after the last are ignored (glitches); no SYNC since reset: standalone on SysTick |
 | Start-up | 100 SYNC periods measure the HSI, HSITRIM is corrected (up to 4 steps), then the receiver starts at the next 0x00 |
 | Receiver | USART1 1 Mbaud, RX DMA ring (256 bytes), parsed in the tick (only the bytes that arrived before it): COBS, CRC-8, voice bitmask, 16 timed events queued by frame (late: run at once, > 32 ahead: dropped). *[2026-10-19]* The decoder runs over the ring in place; foreign packets are dropped at their `dst` byte and skipped to the next 0x00; per-voice records (type \| 0x40) give the card its own record |
-| Messages | FRAME, CONFIG (`D`, tuning), ASSIGN, REQUEST (STATUS, HELLO, COUNTERS), NOTE_ON (flags: retrigger, phase reset, legato), NOTE_OFF, PITCH, VOICE_STATE (repairs), CTRL (bend, wheel, expression, LFO reset), PARAM (IDs mapped onto `patch_t`), PATCH_SELECT, PATCH_PRESET (interim: a firmware preset into one of 4 slots). Not yet: PATCH_DATA, CALIBRATE, CAL_DATA |
+| Messages | FRAME, CONFIG (`D`, tuning), ASSIGN, REQUEST (STATUS, HELLO, COUNTERS), NOTE_ON (flags: retrigger, phase reset, legato), NOTE_OFF, PITCH, VOICE_STATE (repairs), CTRL (bend, wheel, expression, LFO reset), PARAM (IDs mapped onto `patch_t`), PATCH_SELECT, PATCH_PRESET (interim: a firmware preset into one of 4 slots), *[2026-11-28]* CALIBRATE and REQUEST CAL_DATA (card, `cal.c`; not yet bench-tested). Not yet: PATCH_DATA |
 | Presentation delay | CV delay line of `D` ticks (`hw_cv_commit`); the DAC voice state `V_n` is queued with its SysTick time and the renderer switches at that carrier period (`dsp_commit`, `dsp_fill`); modal strikes computed in the tick in fixed point; pitch lock of the oscillators to the SYNC period |
 | Replies | HELLO (64-bit chip ID, firmware version, capabilities), STATUS, COUNTERS (all counters, tick and render maxima, stack, voice state) by TX DMA on PD5 |
 
@@ -43,7 +43,8 @@ python3 test/render_test.py   # [2026-10-20] the DAC renderer on the host agains
 ```
 
 Flash a card through the bench controller's SWIO bridge: `minichlink -C ardulink -c <port> -w touchsynth.bin flash
--b`; board 1 directly with a WCH-LinkE (`make flash`). Card build: about 54 KB of 62 KB flash, 7.3 KB of 8 KB static
+-b`; board 1 directly with a WCH-LinkE (`make flash`). Card build: about 24 KB of 62 KB flash (2026-11-28: without board 1's tunes and DCO path, `HAS_TUNES` /
+`HAS_DCO` in `board.h`), 7.0 KB of 8 KB static
 RAM; the stack keeps about 150-200 bytes free under bus load (bus.md 9.5): watch it when adding RAM or deep calls.
 *[2026-10-20]* Now about 55 KB flash and 7.0 KB static RAM (the shared `hw_scratch` 2560 bytes instead of 3584, about
 2.3 KB of renderer code in RAM, no TIM1 interrupt); 650-680 bytes of stack stay free under bus load and the stress
@@ -64,8 +65,9 @@ reported as maximum / rms error in codes and in-band level. It also prints the h
 | `touchsynth.c` | main loop, control tick (SYNC edge on the card, SysTick on board 1), interrupt levels |
 | `hw.c` | TIM1 CV PWM with 2-bit dithering and noise LFSR (46.875 kHz interrupt; *[2026-10-20]* card: the dithered compare values by DMA1 ch2, a TIM1 burst at every update, no interrupt), the PWM DAC (TIM2, DMA1 ch1, render interrupt), SYNC input and HSI trim, bus UART with RX / TX DMA (card) or MIDI UART (board 1), board 1's DCO, 74HC595 chain and loopback ADC |
 | `bus.c` | card: voice bus receiver, timed events, presentation delay, replies (docs/bus.md) |
+| `cal.c`, `cal.h` | *[2026-11-28]* card: loopback calibration (VCA trim, cutoff law, resonance threshold, pan centre), the record in the last flash page (0x0800F700), loaded and applied at start-up (docs/calibration.md); the routines are left out of the TUNES build (`HAS_CAL_RUN`) |
 | `synth.c` | voice engine at 1 kHz: glide, LFO, envelopes, CV laws, percussion pitch envelope and wave switch, presets and patch slots, tune player (board 1) |
-| `dsp.c` | digital voices on the PWM DAC (up to 3 oscillators, noise, modal drums in fixed point; mirrors `sim/behav/dsp.py`); *[2026-10-20]* the oscillators render in runs between their polyBLEP regions, the hot loops partly in assembly (RV32E registers), bit-exact with the former loops |
+| `dsp.c` | digital voices on the PWM DAC (up to 3 oscillators, modal drums in fixed point, *[2026-11-29]* white noise (`DSP_NOISE`, the wind on the card: presets wind_dac 25, strings_dac 26); mirrors `sim/behav/dsp.py`); *[2026-10-20]* the oscillators render in runs between their polyBLEP regions, the hot loops partly in assembly (RV32E registers), bit-exact with the former loops |
 | `dsp_check.h` | *[2026-10-20]* the render check (console `check`, `test/render_test.py`) |
 | `test/` | *[2026-10-20]* host test of the renderer (`render_test.py`, `render_test.c`, a stand-in `ch32fun.h`) |
 | `console.c` | test console over SWIO (`minichlink -T`, on the bench through the bridge) |
@@ -110,7 +112,11 @@ note on / off and program change on any channel (velocity >= 100 = accent). Wave
 
 `id`, `status`, `bus` (card), `sync` (SYNC timestamps), `hsi` (trim), `note <midi>`, `off`, `wave <mask> [pw]`,
 `preset <i>`, `tune <i>`, `cv <amp|cut|res|vca> <code>` (manual mode), `dco <midi>` (manual mode), `auto`,
-`trim <0..255>`, `leds <hex>`, `dac` (DAC state, DMA position, underruns, longest render), `bench <0|1> [n] [midi]`
+`trim <0..255>`, `pan <0..128>` (card: 0 hard left, 64 centre, 128 hard right), `pins` (card: open / short test of the MCU pins, pintest.c, docs/card_bringup.md), `cal [mask]` (card: the loopback calibration, `cal.c`, docs/calibration.md: 1 trim, 2 cutoff law, 4 resonance
+threshold, 8 pan centre, default all, about 13 s, then stored in flash), `cal show`, `cal clear`, `pancal` (= `cal 8`),
+`freq` (card: frequency and rms at VCAOUT through the loopback), `cutf <Hz>` (card: CV_CUT for a −3 dB cutoff by the
+calibrated law), `resthr [cut code]` (card: find the self-oscillation threshold), `panoff [units]` (card: the pan
+centre offset), `leds <hex>`, `dac` (DAC state, DMA position, underruns, longest render), `bench <0|1> [n] [midi]`
 (render cycles with interrupts off, also in DAC mode), `check <patch>` (render check hash), `adc <ch>`,
 `cap <n> [us]` (loopback capture), `capcv <ch> <code> <n> [us]`, `wait <ms>`, `latch <0|1>`, `drive <port><pin>
 0|1|z`, `peek <hex address>`. See the header of `console.c`; `tools/synthtest.py` drives the console from a script.

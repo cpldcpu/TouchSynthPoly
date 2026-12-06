@@ -594,6 +594,9 @@ through 1 kΩ; HOST yellow on VBUS_HOST; FAULT red on HOST_FLT_N.
 
 ### 6.5 SPI flash (not fitted)
 
+*[2026-12-06] On the rev 0.1 board on the bench U7 is hand-soldered: a BY25D16 (2 MB), tested in
+[bringup_backplane.md](bringup_backplane.md) section 3 and again with eight cards in (`ftest` PASS).*
+
 **Parts:** reference W25Q128JVSIQ (Winbond, 128 Mbit = 16 MB, SOIC-8 208 mil, LCSC C97521, Basic, US$ 2.55); the
 user's stock is BY25D16ASTIG (Boya, 16 Mbit = 2 MB).
 

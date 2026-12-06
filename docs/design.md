@@ -32,7 +32,7 @@ the design, to be confirmed on hardware).
 | F6 | Multitimbral: up to 8 parts on MIDI channels, each with key range, voices, mode (poly, mono, legato, unison, drum kit) and patch; patches stored on the controller ([midi.md](midi.md)) | open |
 | F7 | Stereo line out; each voice panned on its card (S13), set per part or voice by the controller | design |
 | F8 | Each card runs on its own: powered and programmed by a WCH-LinkE, played from the SWIO console, with its own line out | design (as board 1) |
-| F9 | Each card calibrates itself through its audio loopback (cutoff, resonance, VCA trim; the dual-PWM weight if fitted) | met on board 1 (rev 0.1 calibration), to redo for 5 V |
+| F9 | Each card calibrates itself through its audio loopback (cutoff, resonance, VCA trim; the dual-PWM weight if fitted) | *[2026-11-28]* met on voice card 1: VCA trim, cutoff law (7 knots, ceiling), resonance threshold (3 points), pan centre; stored in flash, bus CALIBRATE / CAL_DATA implemented but not yet bench-tested (calibration.md) |
 | F10 | Option: the mix as a USB audio input (recording without an oscilloscope) | open |
 | F11 | *[2026-10-20]* Option: an effects card (reverb) in slot 1 instead of a voice, mixing its effect in or looping the whole mix through it (return on slot 1 pins 3 / 4 to the line out) | design: backplane prepared (backplane.md 5.1); the card is a future board |
 
@@ -182,9 +182,9 @@ keyboards. Stack: ch32fun USB examples or a TinyUSB port (open).
 |---|---|---|---|
 | V0 Simulation | S8–S11 and the behavioural model: DAC, oscillators, 5 V core, reconstruction filter | P2–P7 | done |
 | V1 Board 1 | rev 0.1 board as the voice test bed: oscillator engine, CPU, DMA, DAC loading formats, half rate, HSITRIM, HSI jitter, DCO vs DAC | P1, P2, F5, budget 4.1 | done |
-| V2 First card | one voice card at 5 V on the bench, powered by the programmer: bring-up, the 5 V core against S10 (cutoff, resonance, THD, noise, supply rejection), carrier at the line out, MCP6002 input transition at the VCA, loopback calibration, dual PWM vs single | P3–P7, F8, F9 | |
-| V3 Backplane + 1–2 cards | USB-MIDI, bus, SYNC and HSITRIM against the crystal, enumeration, SWIO programming from the controller, latency | F1–F4, P1, P8, P9 | |
-| V4 8 cards | polyphony, voice allocation, mixer headroom, crosstalk between cards, supply and current | F6, F7, C1 | |
+| V2 First card | one voice card at 5 V on the bench, powered by the programmer: bring-up, the 5 V core against S10 (cutoff, resonance, THD, noise, supply rejection), carrier at the line out, MCP6002 input transition at the VCA, loopback calibration, dual PWM vs single | P3–P7, F8, F9 | done 2026-11-28/29 ([bringup_card1.md](bringup_card1.md), [calibration.md](calibration.md)); since then eight cards brought up and calibrated on the backplane ([card_bringup.md](card_bringup.md)) |
+| V3 Backplane + 1–2 cards | USB-MIDI, bus, SYNC and HSITRIM against the crystal, enumeration, SWIO programming from the controller, latency | F1–F4, P1, P8, P9 | largely done 2026-11-28/29 ([bringup_backplane.md](bringup_backplane.md), [card_bringup.md](card_bringup.md)): backplane on 3.3 V and 5 V, USB device, bus with one and two cards (bus and USB suites pass), SWIO programming and NRST from the controller, SYNC as a 2 µs pulse; open: USB host, J6, inrush |
+| V4 8 cards | polyphony, voice allocation, mixer headroom, crosstalk between cards, supply and current | F6, F7, C1 | started 2026-11-29 ([card_bringup.md](card_bringup.md)): supply 98–102 mA idle, 110–112 mA with eight voices (lab supply at 5.00 V; on USB-C 4.98 V at a card connector, 10 mV less under full load); +5V at a card 0.53–0.66 mV rms in the audio band, idle or eight voices; crosstalk into a card below −68 dB (measurement floor); voice allocation and stealing as midi.md 2 (no clicks, no hung notes); eight cards brought up on the backplane and calibrated; eight-voice chords and the Toccata / Space Toccata suite live (bus clean, cards within 0.8 dB, peaks 13–14 dB above one card, no clipping); open: USB host |
 
 ## 7. Status and open points
 

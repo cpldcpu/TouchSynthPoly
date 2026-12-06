@@ -99,8 +99,11 @@ class Scope:
         if st == "WAIT" and trig_level is None:
             self.write(":TFOR")                                 # single shot waits for a real trigger even in AUTO
         t0 = time.time()
-        while self.query(":TRIG:STAT?") != "STOP":
-            time.sleep(1.0)
+        while (st := self.query(":TRIG:STAT?")) != "STOP":
+            if st == "WAIT" and trig_level is None and time.time() - t0 > 1.5:
+                self.write(":TFOR")                             # [2026-11-28] it can reach WAIT only after the
+            time.sleep(1.0)                                     # check above (2.2 s/div): force again; the whole
+                                                                # memory is read, the start is in the pre-trigger
             if time.time() - t0 > seconds * 2 + 200:
                 raise RuntimeError("capture did not finish")
         srate = float(self.query(":ACQ:SRAT?"))
@@ -163,7 +166,8 @@ def main():
         t = time.time()
         lvl = float(os.environ["TRIG"]) if os.environ.get("TRIG") else None
         raw = out.endswith(".u8")                           # .u8: raw 8-bit samples + scaling, decimated offline
-        rate, v, pre = sc.record(secs, start_cb=cb, trig_level=lvl, raw=raw)
+        scale = float(os.environ.get("SCALE", 0.2))         # V/div (SCALE=0.3: the card's louder line out)
+        rate, v, pre = sc.record(secs, scale=scale, start_cb=cb, trig_level=lvl, raw=raw)
         v.tofile(out)
         open(out + ".txt", "w").write(f"{rate} {pre[7]} {pre[8]} {pre[9]}\n" if raw else f"{rate}\n")
         print(f"{len(v)} samples at {rate:g} Sa/s -> {out} ({time.time() - t:.0f} s); preamble {','.join(pre)}")

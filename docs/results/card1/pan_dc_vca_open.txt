@@ -1,0 +1,31 @@
+  0.8  L avg    10.8 mV   R avg    12.4 mV
+  2.3  L avg     9.8 mV   R avg    11.8 mV
+  3.9  L avg    10.0 mV   R avg    11.5 mV
+  5.5  L avg    10.7 mV   R avg    11.3 mV
+  7.0  L avg    10.3 mV   R avg    11.3 mV
+  8.6  L avg    10.3 mV   R avg    11.3 mV
+  9.6  L avg    10.3 mV   R avg    11.3 mV
+ 10.7  L avg    10.3 mV   R avg    11.2 mV
+ 11.8  L avg    10.2 mV   R avg    11.4 mV
+ 12.9  L avg    10.2 mV   R avg    10.8 mV
+ 14.0  L avg     9.6 mV   R avg    11.3 mV
+ 15.4  L avg    10.6 mV   R avg    11.3 mV
+ 17.0  L avg    10.8 mV   R avg    11.0 mV
+ 18.1  L avg    10.2 mV   R avg    13.2 mV
+ 19.2  L avg    11.3 mV   R avg    11.5 mV
+ 20.4  L avg    10.2 mV   R avg    11.6 mV
+ 21.5  L avg    10.0 mV   R avg    11.5 mV
+ 22.6  L avg    10.2 mV   R avg    11.4 mV
+ 24.1  L avg    10.0 mV   R avg    11.2 mV
+ 25.5  L avg     9.9 mV   R avg    11.1 mV
+ 27.0  L avg    10.0 mV   R avg    11.2 mV
+ 28.4  L avg     9.9 mV   R avg    11.6 mV
+ 29.9  L avg    10.0 mV   R avg    11.6 mV
+> cv vca 3236
+> wait 4000
+> pan 128
+> wait 5000
+> pan 0
+> wait 5000
+> pan 64
+> wait 5000

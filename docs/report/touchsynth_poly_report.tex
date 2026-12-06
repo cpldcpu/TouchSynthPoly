@@ -158,7 +158,8 @@ F5 & Per voice: 3 oscillators, noise, modal drums; 4-pole ladder with resonance 
 F6 & Multitimbral: up to 8 parts, each with channel, key range, voices, mode and patch & open (\file{midi.md}) \\
 F7 & Stereo line out & design (pan on the card, S13) \\
 F8 & Each card runs on its own (programmer power, SWIO console, own line out) & design \\
-F9 & Each card calibrates itself through its audio loopback & met on board~1 (rev 0.1); to redo at \SI{5}{V} \\
+F9 & Each card calibrates itself through its audio loopback & met on voice card~1 (trim, cutoff, resonance, pan;
+  Section~\ref{sec:cal}); bus path untested \\
 F10 & Option: the mix as a USB audio input & open (ADC taps fitted) \\
 F11 & Option: an effects card (reverb) in slot~1, mixing in or looping the whole mix through & design: backplane
   prepared
@@ -1725,17 +1726,17 @@ V1 Board~1 & rev 0.1 board as voice test bed: oscillator engine, CPU, DMA, DAC l
   jitter, DCO against DAC & P1, P2, F5 & done \\
 V1b Bench bus & V203 development board + V006 as one card: bus, SYNC, latency, errors, 8-voice load & P8, P10 & done \\
 V2 First card & one voice card at \SI{5}{V}: bring-up, the core against S10, carrier, input transitions, loopback
-  calibration, dual PWM & P3--P7, F8, F9 & open \\
+  calibration, dual PWM & P3--P7, F8, F9 & done (\ref{sec:card1}, \ref{sec:cards8}) \\
 V3 Backplane + 1--2 cards & USB-MIDI, bus, SYNC and HSITRIM against the crystal, enumeration, SWIO from the controller
-  & F1--F4, P1, P8, P9 & open \\
-V4 8 cards & polyphony, allocation, mixer headroom, crosstalk, supply and current & F6, F7, C1 & open \\
+  & F1--F4, P1, P8, P9 & largely done (\ref{sec:bp1}--\ref{sec:cardbp}) \\
+V4 8 cards & polyphony, allocation, mixer headroom, crosstalk, supply and current & F6, F7, C1 & started (\ref{sec:cards8}) \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \subsection{Simulation summary}
-Table~\ref{tab:simsum} summarises the simulations. All blocks meet their targets in simulation; none has been
-confirmed on new hardware yet.
+Table~\ref{tab:simsum} summarises the simulations. All blocks meet their targets in simulation; the hardware
+results follow from Section~\ref{sec:card1} on.
 
 \begin{table}[htbp]
 \centering\small
@@ -1763,11 +1764,13 @@ the S12 two-bus netlist. \file{hw/check\_netlist.py} compares the KiCad netlist 
 Both schematics are ERC clean, and both PCBs pass the KiCad DRC with schematic parity (0 violations, 0 unconnected
 pads).
 
-\paragraph{What has been tested.} Nothing of the new hardware has been built. The analog blocks are simulated; the
-oscillator engine, the DAC, the clock trimming and the CPU figures are measured on board~1; the bus protocol is
-measured with a CH32V203 development board and one CH32V006 card build, which also emulates the other seven voices.
-Not yet tested: a voice card at \SI{5}{V}, the backplane, USB, the NRST enumeration, the firmware update over CDC and
-the per-slot SWIO lines (only the bench bridge to one card has run), and the alignment between several real cards.
+\paragraph{What has been tested.} The analog blocks are simulated; the oscillator engine, the DAC, the clock trimming
+and the CPU figures are measured on board~1; the bus protocol is measured with a CH32V203 development board and one
+CH32V006 card build, which also emulates the other seven voices. The first voice card is built and was
+brought up standalone on 2026-11-28 (Section~\ref{sec:card1}): the analog core, the DAC path, the pan stage, the carrier at the line
+out and the test tunes against the model. Not yet tested: the card's performance figures (THD, noise, supply
+rejection), the card on the bus, the backplane, USB, the NRST enumeration, the firmware update over CDC and the per-slot
+SWIO lines (only the bench bridge to one card has run), and the alignment between several real cards.
 
 \subsection{Board~1 results used for the design}
 \begin{itemize}
@@ -1787,6 +1790,10 @@ the per-slot SWIO lines (only the bench bridge to one card has run), and the ali
 \centering\includegraphics[width=0.85\textwidth]{s9_hw.pdf}
 \caption{Three-oscillator test tunes on board~1 (left) and in the behavioural model (right).}\label{fig:s9hwtakes}
 \end{figure}
+
+\input{card1_bringup}
+
+\input{bp_bringup}
 
 \subsection{Bench tests of the voice bus}
 \file{tools/bustest.py} runs the bus tests against the bench controller and one card. Each test prints PASS / FAIL
@@ -1973,6 +1980,8 @@ Only testable with 8 real cards: the electrical load on BCAST, RETURN and SYNC, 
 a chord across cards, and each card's CPU under its own and the other cards' traffic.
 
 % =====================================================================================================================
+\input{calibration}
+
 \section{Manufacturing}\label{sec:mfg}
 
 \subsection{Parts policy}

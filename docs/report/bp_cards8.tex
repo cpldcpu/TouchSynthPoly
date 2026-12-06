@@ -1,0 +1,218 @@
+% Eight cards on the backplane (2026-11-29); Markdown version: docs/card_bringup.md (from "Eight cards" on),
+% data: docs/results/cards/, docs/results/backplane/, recordings in docs/audio/backplane/
+\subsection{Eight cards on the backplane}\label{sec:cards8}
+Six more cards, blank, went into slots 3--8. Each was brought up by the procedure of Section~\ref{sec:cardbp},
+one after the other, about 2 minutes per card (Table~\ref{tab:cards8}, Figure~\ref{fig:cards8photo}).
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=0.8\textwidth]{bp_cards8_photo.jpg}
+\caption{The backplane with all eight voice cards (2026-12-06). Behind: the UMC202HD on the line out. Right: the
+scope probe on the +5V and GND pins of the card in slot~2. Bottom left: the WCH-LinkE on the backplane's programming header.}
+\label{fig:cards8photo}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Bring-up of the eight cards (\file{tools/card\_bringup.py}; self-oscillation at CV\_CUT 1500 / 2000 /
+2500).}\label{tab:cards8}
+\begin{tabularx}{\textwidth}{@{}l l l X@{}}
+\toprule
+Slot & UID & Result & Notes \\
+\midrule
+1 & fa91abcd-6280bc22 & pass & card~2: pin~20 reflowed (Section~\ref{sec:cardbp}); 633 / 1581 / \SI{3886}{Hz} \\
+2 & fa97abcd-6286bc22 & pass & card~1; 656 / 1641 / \SI{4044}{Hz} \\
+3 & fa9aabcd-6289bc22 & pass & 642 / 1605 / \SI{3953}{Hz} \\
+4 & fa90abcd-627fbc22 & pass & 635 / 1578 / \SI{3860}{Hz} \\
+5 & fa96abcd-6285bc22 & pass after rework & pin~10 (PC0, PWM\_RES) open: no resonance CV; reflowed, then
+  638 / 1585 / \SI{3885}{Hz} \\
+6 & fa95abcd-6284bc22 & pass & 655 / 1639 / \SI{4047}{Hz} \\
+7 & fa94abcd-6283bc22 & pass after rework & pin~20 (PD3, PWM\_VCA) open; after the reflow a new bridge between
+  pins 11 and 12, found by the pin test and removed; then 632 / 1574 / \SI{3881}{Hz} \\
+8 & fa99abcd-6288bc22 & pass & 630 / 1560 / \SI{3806}{Hz} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Corner pins:} all three soldering faults were corner pins of the TSSOP-20 (pin~20 twice, pin~10 once).
+    Pins 1, 10, 11 and 20 deserve a second look when hand-soldering.
+  \item \textbf{Spread:} the good cards' self-oscillation at CV\_CUT 2000 lies within $\pm$2.5\,\%, their rest level
+    within 2.47--\SI{2.54}{V}. The calibration takes this out.
+  \item \textbf{On the bus at once:} all eight cards are enumerated, synced and calibrated, with no CRC or framing
+    errors.
+\end{itemize}
+
+\paragraph{Enumeration.} Two issues showed up with more cards:
+\begin{itemize}
+  \item \textbf{The ASSIGN window was too short.} After power-ups some slots were missing. A card does up to four HSI
+    trim rounds of 100 SYNC periods each before it listens, so it can start listening only after 300--\SI{500}{ms},
+    while the controller sent ASSIGN only until \SI{420}{ms} after the release. Now until \SI{1000}{ms} (bus.md~6).
+  \item \textbf{A console session cut off by a power cycle or a controller restart can leave a card hanging.} The card
+    runs but never sees SYNC, also across NRST resets, likely because the V006's debug module keeps its state over
+    NRST. A clean console session releases it. This is a bench and debug-path effect, not a card fault.
+\end{itemize}
+
+\paragraph{Eight voices.} A roll call has each card play one note of C3--C4 alone (lead\_dac). Every card plays its
+note at the right pitch, all within \SI{0.8}{dB}. Chords of eight notes (Cmaj9, Am9, Fmaj9, G13, moog\_open) are
+spread by the controller's poly allocation over the eight cards. At the interface's minimum gain they reach
+$-29$\,dBFS rms and peak at \SI{-16.6}{dBFS}: 13--\SI{14}{dB} above one card, no clipping, the bus clean
+(\file{tools/bp\_8voice.py}).
+
+\paragraph{The Toccata and the Space Toccata suite, live.} Board~1 is monophonic: it recorded each part of the suite
+alone and the parts were mixed afterwards. With eight cards the pieces play live, one card per track, through the
+backplane's USB port (\file{tools/toccata\_events.py}, \file{tools/suite\_events.py}, \file{tools/bp\_play.py};
+recordings in \file{docs/audio/backplane}).
+\begin{itemize}
+  \item \textbf{Bach's Toccata BWV 565:} nine tracks on eight cards (m5 folded into m4, four notes shortened). The
+    manuals play moog\_toccata, the pedal moog\_bass, panned as in the suite's mix. 1932 MIDI messages over
+    \SI{124}{s}, none sent late; no clipping, no dropouts, the bus clean.
+  \item \textbf{The intro's wind needed a noise voice on the card,} which has no noise pin (board~1 had an LFSR on
+    one). The DAC renderer gained a third patch kind next to the oscillators and the modal drums: \texttt{DSP\_NOISE},
+    white noise from an xorshift32 per \SI{187.5}{kHz} carrier period, free-running, so the analog filter and the VCA
+    with its \SI{3}{s} release shape it as on board~1. New presets, appended so the others keep their numbers:
+    wind\_dac (25) and strings\_dac (26, the string pad on a DAC saw and a detuned pulse).
+  \item \textbf{The suite:} the wind plays on the pedal's card, its filter sweeps (200~$\to$~\SI{3000}{Hz} at
+    resonance 0.95--0.98, then down to \SI{250}{Hz}) sent as controllers every \SI{100}{ms}; the pads on two cards
+    whose Toccata tracks start \SI{2}{s} in. The intro fades over its last 1.5 bars while the Toccata enters, then the
+    three cards switch to their Toccata sounds. The wind's spectral centroid follows the sweep (0.6~$\to$~\SI{6.6}{kHz});
+    \SI{142}{s}, all sends on time.
+  \item \textbf{A controller bug found by the first suite take.} Its Toccata part was up to \SI{10}{dB} quieter and
+    duller than the Toccata alone: it was the first piece after all cards had been reflashed and restarted. The
+    controller tracks which preset sits in which of a card's four patch slots and, on a program change, only
+    selects a slot it believes loaded. After the restart it still believed the old contents, so some cards played
+    empty slots until the slot refresh came round. Now an enumerated card's slot records are cleared (bus.md~6);
+    checked with a restart between two roll calls.
+\end{itemize}
+\paragraph{+5V at a card (2026-12-06).} The backplane is powered from USB-C. With the scope on the card's J2 in slot~2 (its
+``5V'' pin is the programmer's input behind the B5819W; at \SI{5}{V} it followed the real rail within \SI{3}{mV}; 10:1 probe, AC, \SI{20}{MHz} limit, one 50\,Mpts capture over \SI{20}{ms} read as raw samples,
+\file{tools/bp\_rail\_raw.py}), the rail carries \SI{0.66}{mV} rms in the audio band at idle and \SI{0.64}{mV} with all
+eight cards holding a chord (moog\_open); no line stands out, neither SYNC's \SI{1}{kHz} nor the
+\SI{187.5}{kHz} carrier, so this is the measurement's floor. The DC level is \SI{4.936}{V} and drops by \SI{7}{mV} under
+the chord.
+
+On the lab supply (Korad KA3005D, \SI{5.00}{V}) the board draws 98--\SI{102}{mA} idle with eight cards (about
+\SI{11}{mA} per card on top of the backplane's \SI{10}{mA}) and 110--\SI{112}{mA} with all eight voices playing, far below a USB port's \SI{500}{mA}. On the real +5V at the
+card connector the ripple is the same as on USB-C (0.51--\SI{0.59}{mV} rms in the audio band); its largest lines,
+0.1--\SI{0.3}{mV}, are a series at \SI{0.73}{kHz} and its harmonics and, under load, the cards' \SI{1}{kHz} tick and its
+harmonics. The card sees only \SI{4.736}{V}: the lab supply's output itself droops at \SI{0.1}{A}. Back on USB-C, at the
+same point with the same probe, the card sees \SI{4.984}{V} idle and \SI{4.974}{V} with all eight voices
+(0.61--\SI{0.66}{mV} rms in the audio band): the path from the USB-C port to the cards is fine.
+
+\paragraph{Crosstalk.} The scope on the L output of the card in slot~2 (\file{tools/bp\_xtalk.py}, 10\,s single
+shots, lead\_dac, pan centre): alone, the card's E3 gives \SI{41}{mV} rms within $\pm$\SI{3}{Hz} of its fundamental. With
+the card silent and the seven others playing notes of distinct, non-harmonic pitch, the band around each of their
+fundamentals stays at the level it has when nothing plays (14--\SI{22}{\micro V} against 14--\SI{16}{\micro V}), and
+the output's noise (\SI{0.50}{mV} rms, 20\,Hz--\SI{20}{kHz}) does not change. Crosstalk from any card is below about
+$-68$\,dB relative to the card's own note, the limit of this measurement. The same on the lab supply.
+
+\paragraph{Voice allocation and stealing.} One poly part over the eight cards, a plain DAC saw, notes C4--B4,
+recorded from the line out (\file{tools/bp\_steal.py}, \file{docs/audio/backplane/bp\_steal.mp3}); which notes sound is
+read from the spectrum. All nine steps behave as midi.md specifies: released voices are reused first, a ninth note
+steals the oldest held one, a NOTE\_OFF of a stolen note changes nothing, a repeated note keeps its voice, a cluster of
+twelve leaves exactly the last eight, and after all notes off the line out is at its floor (\SI{-88}{dBFS}), no hung
+note. A steal does not click: the 5--\SI{20}{kHz} energy around it rises by 1.9--\SI{2.9}{dB}, as for a note into a free
+voice (2.5--\SI{3.4}{dB}). The gates closing leave a DC step that settles below \SI{2}{Hz} within about \SI{1.5}{s}.
+
+\paragraph{The sound engine on eight cards (2026-12-05/06).} With eight cards playing, the card firmware gained
+what a part needs for expressive playing, all in the DAC renderer and the synth core of the CH32V006 (no hardware
+change); new presets are appended (28--49), so the older ones keep their numbers.
+\begin{itemize}
+  \item \textbf{Velocity:} per preset (\texttt{vel\_sens}, 0--255), the level follows $(32 + 224\,(v/127)^2)/256$
+    (\SI{0}{dB} at 127, \SI{-9}{dB} at 64) and the filter-envelope depth $2v/256$, each blended with 1 by
+    \texttt{vel\_sens}.
+  \item \textbf{FM voice (\texttt{DSP\_FM}):} a sine carrier and two modulators with their own index envelopes and
+    feedback, at \SI{46.875}{kHz} (four carrier periods per sample) from a 1025-point sine table; velocity sets the
+    index (brighter when louder). Pitch, sideband positions and the velocity brightness were checked on the host
+    render and on the card. Presets fm\_ep, fm\_bell, fm\_bass, fm\_gong.
+  \item \textbf{Paraphonic chords on one card:} the three oscillators of a \texttt{DSP\_OSC} patch can be retuned
+    live, CC~102--104 coarse (semitones $-64$) and CC~105--107 fine (cents $-64$). One card played A3 with minor,
+    major, sus4 and wide voicings, every note at its pitch within the presets' $\pm$\SI{3}{cents} detune, at equal
+    levels.
+  \item \textbf{Controllers:} CC~108 sets the pitch-bend range (0--24 semitones); CC~68 (legato footswitch, parts mode)
+    makes a NOTE\_ON on a gated voice move the pitch without a new attack.
+  \item \textbf{Pieces played live on the eight cards} (\file{docs/audio/backplane}): Debussy's \emph{Clair de lune}
+    with a performance layer (dynamics, voicing, rubato, rolled chords) and a voice per role (melody, right hand, left
+    hand); a showcase of the voice kinds (modal, oscillators, noise, FM, panning, a filter break); an original piece
+    in the style of 1970s/80s synth music. Tools \file{tools/clair\_events.py}, \file{tools/showcase\_events.py},
+    \file{tools/synthpop\_events.py}.
+  \item \textbf{Tracker modules:} \file{tools/xm2mod.py}, \file{tools/tracker\_arrange.py} (one card per role:
+    drums, mono lines with slides as pitch bend, paraphonic chords and pads, an echo card) and
+    \file{tools/tracker\_render.py} (a sample-playback reference for comparing levels and spectra card by card). A
+    \SI{288}{s} arrangement sent 20\,779 MIDI messages (72 per second) over USB with none late and no CRC or framing
+    errors. Matching a sample-based original closely turned out to be slow work; parked on 2026-12-06.
+\end{itemize}
+
+\paragraph{Pieces in the SPI flash, played without a PC (2026-12-06).} U7 is fitted on this board (a BY25D16,
+\SI{2}{MB}; Section~\ref{sec:bp2}). Retested with all eight cards in: JEDEC 68~40~15, all \SI{2}{MB} blank (read in
+\SI{1.19}{s}), \texttt{ftest} PASS (4\,KB erase \SI{35.6}{ms}, page program \SI{0.51}{ms}, no read errors at 9 and
+\SI{36}{MHz}). The controller firmware now stores pieces in it and plays them itself
+(\file{firmware/bench\_ctrl/flashplay.h}, \file{tools/bp\_store.py}):
+\begin{itemize}
+  \item \textbf{Format:} 15 slots of \SI{128}{KB}; a slot is a 64-byte header (programs and pans of the eight cards,
+    poly flag, autoplay and loop flags, length, CRC-32, title) and the piece as records (time step in ms, LEB128;
+    then up to 255 bytes of MIDI). The synth-pop piece (\SI{102.8}{s}, 10\,251 messages) takes \SI{42}{KB}, the
+    longest piece played so far (\SI{288}{s}) would take about \SI{90}{KB}.
+  \item \textbf{Writing over USB:} new controller commands on the CDC port (\texttt{F}: erase, program a page, read,
+    play, stop, status). \file{bp\_store.py write} erases the slot, programs it and reads it back: the \SI{42}{KB}
+    piece in \SI{1.2}{s}, 0 bytes differing.
+  \item \textbf{Playback:} the player in the controller's main loop does what \file{bp\_play.py} does from the PC
+    (part layout, programs, pans, then the MIDI at its times from the \SI{1}{kHz} frame clock). The synth-pop piece
+    from the flash: all 5685 event groups sent, none more than \SI{2}{ms} late, the bus clean. Against the
+    PC-driven recording of the same piece the level is the same (\SI{-29.7}{} against \SI{-29.6}{dBFS} rms), the
+    envelope correlates at 0.991 and the timing agrees.
+  \item \textbf{Without a PC:} a slot with the autoplay flag starts after power-up once the enumeration is done;
+    checked with a controller reset and no command from the PC: the music started \SI{2.3}{s} after the reset, the
+    eight cards' enumeration included. The loop flag repeats the piece (1\,s gap); stop, an erased slot (refused)
+    and the PC path (\file{bp\_play.py}) afterwards were checked too.
+  \item \textbf{The reset button (SW1)} starts the pieces: after a pin reset (not a power-up, not a software reset
+    such as minichlink's, told apart by the reset flags) the controller plays the next stored piece after the one the
+    button started last, remembered in a backup register. Checked by hand: the first press played slot~0, the second
+    switched to slot~1, each about \SI{1.5}{s} after the press; minichlink resets stay silent.
+  \item \textbf{Shared bus:} SPI1 also clocks the 74HC595 (the slots' NRST), which the frame interrupt writes during
+    an enumeration. A write that comes while a flash transaction holds CS\_N is deferred to its end.
+\end{itemize}
+
+\paragraph{Card LEDs in use (2026-12-06).} Each card's two MCU LEDs had only been checked at bring-up (step~9). Now
+the card firmware drives them from the control tick: PLAY (PD0) while the voice is gated, STAT (PC3) the bus state:
+on when addressed and synced, a slow blink (\SI{2}{Hz}) while it trims, listens or waits for an address, a fast blink
+(\SI{8}{Hz}) when SYNC is lost, off without SYNC. The console's \texttt{leds} still overrides both (bit~0 PLAY, bit~1
+STAT; \texttt{leds 3} for step~9). Checked on the camera: with notes held on cards 1, 3, 5 and 7 exactly their PLAY LEDs
+lit and went out with the note-offs; STAT was steady on all eight.
+
+\subsection{Remaining bring-up work}\label{sec:bpopen}
+Status on 2026-12-06. Stage V3 (backplane with cards) is done except for the items below; stage V4 (eight cards) is
+done for polyphony, voice allocation, levels, crosstalk and supply. Table~\ref{tab:bpopen} lists what is left, with
+the notes for the next board revision after it.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Open bring-up items (sources: \file{docs/bringup\_backplane.md} section~7, \file{docs/design.md}
+sections~6 and~7).}\label{tab:bpopen}
+\begin{tabularx}{\textwidth}{@{}l X X@{}}
+\toprule
+Item & State & To do \\
+\midrule
+USB host port & host power switch checked (\texttt{host 1}: no fault, LED on) & enumerate a USB-MIDI keyboard on
+  the host firmware (\texttt{make USBH=1}), play the cards from it; then a way to start the stored pieces from it \\
+5\,V power path & runs from USB-C and the lab supply; \SI{4.98}{V} at a card, 98--\SI{112}{mA} & inrush current
+  (scope on a shunt); polyfuse, TVS and power jumper \\
+J6 (USART1) & not fitted & fit it; the USB suite's last CDC check (``USART1 still answers'') \\
+End-to-end latency & USB-MIDI arrival to execution frame 1.02--\SI{1.98}{ms} & USB-MIDI to the audio edge on the
+  scope \\
+Carrier residue & \SI{-74}{dB} per card at the line out by design & check for beats of the eight
+  \SI{187.5}{kHz} carriers in the mixer (wideband capture of the line out with all cards holding notes) \\
+Left output noise & \SI{-87.6}{dBFS} rms with the 2\,\textmu s SYNC (accepted); the left floor 5--\SI{10}{dB} above
+  the right above \SI{2}{kHz} & the 192\,kHz spectrum (an ultrasonic oscillation?), the interface as probe on
+  MIX\_L \\
+R73 & lifted for the SYNC hum test & re-solder (\SI{15}{\kilo\ohm}, MIX\_L to the controller's ADC divider) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Notes for rev~0.2.} Route SYNC over solid GND rather than across the In2 split; give MIX\_L a test point
+or header for an audio-interface probe; on the cards, a second look at the TSSOP-20 corner pins (all three soldering
+faults of the eight cards were there).
+
+\paragraph{Known bench effect.} A console session cut off by a power cycle or a controller restart can leave a card
+running without SYNC, also across NRST, until a clean session releases it (the V006's debug module). Not a card
+fault, but worth knowing when a slot is missing after debugging.

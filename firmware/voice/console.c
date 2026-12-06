@@ -3,10 +3,10 @@
  *  id                       chip, firmware version, DAC format (single / dual PWM)
  *  status                   preset, tune, control ticks, stack low-water mark, CV codes
  *  note <midi> | off        play / release a note through the engine
- *  wave <mask> [pw]         waveforms: 1 saw, 2 pulse, 4 sub, 8 noise; pulse width 0...255
- *  preset <i> | tune <i>    load a preset / play a demo tune (-1 stops)
+ *  wave <mask> [pw]         board 1: DCO waveforms: 1 saw, 2 pulse, 4 sub, 8 noise; pulse width 0...255
+ *  preset <i> | tune <i>    load a preset / play a demo tune (-1 stops; tune: board 1 only)
  *  cv <amp|cut|res|vca> <code>   manual mode: set a 12-bit CV directly (the engine pauses)
- *  dco <midi>               manual mode: set the DCO pitch (and CV_AMP) directly
+ *  dco <midi>               board 1, manual mode: set the DCO pitch (and CV_AMP) directly
  *  auto                     leave manual mode
  *  trim <0...255>           VCA offset trim DAC
  *  leds <hex>               the 16 LEDs of the 74HC595 chain
@@ -20,6 +20,14 @@
  *  sync [ms]                card: SYNC edges on PD4, mean period over ms (default 1000) against the 48 MHz HSI
  *  bus                      card: voice bus state, address, frame, D, patch slots, HSI, CPU load, counters
  *  hsi [0...31]             HSITRIM: show, or set
+ *  pan <0...128>            card: stereo pan, 0 hard left, 64 centre, 128 hard right (bus CTRL 6)
+ *  cal [mask|show|clear]    card: loopback calibration (cal.c; mask 1 trim, 2 cutoff law, 4 resonance threshold,
+ *                           8 pan centre, default all, about 4 s, audible), stored in flash; show / clear the record
+ *  pancal                   card: the pan centre alone (cal 8)
+ *  freq                     card: frequency and rms at VCAOUT through the loopback (DAC off)
+ *  cutf <Hz>                card: CV_CUT for a -3 dB cutoff by the calibrated law (manual mode)
+ *  resthr [cut code]        card: the self-oscillation threshold (CV_RES) at a cutoff code
+ *  panoff [units]           card: show / set the pan centre offset (1/4096 duty, 72 uV on PAN_B per unit)
  *  peek <hex address>       read a 32-bit register or memory word, live (diagnostics)
  *  wait <ms>                pause up to 5 s (settling between test steps)
  *  capcv <ch> <code> <n> [us]   set CV ch (0 amp, 1 cut, 2 res, 3 vca) and capture at once (step response)
@@ -33,6 +41,9 @@
 #include "bus.h"
 #if defined(CH32V006)
 #include "dsp_check.h"
+#endif
+#if BOARD_CARD
+#include "cal.h"                                    /* the loopback calibration */
 #endif
 
 #define FW_VERSION "0.2"
@@ -93,8 +104,8 @@ static uint16_t cap_buf[CAP_MAX];
 
 extern volatile uint32_t tick_count, tick_lat_max, tick_lat_dac_max, tick_dac_n, tick_run_max;
 uint32_t stack_free(void);
-static uint8_t trim_dac = 128;                      /* VCA offset trim (74HC595 #3) */
 static uint16_t leds;
+
 
 /* [2026-10-20] noinline: its locals (about 170 bytes) are on the stack only while a command runs, not in main's frame
    all the time (the render and the tick nest on top of it) */
@@ -111,19 +122,26 @@ static __attribute__((noinline)) void run(const char *s)
 		hw_rx_stats(&rxb, &rxe);
 		printf("rx %u bytes, %u errors\n", rxb, rxe);
 		printf("cv amp %d cut %d res %d vca %d trim %d\n", hw_cv_get(CV_AMP), hw_cv_get(CV_CUT),
-		       hw_cv_get(CV_RES), hw_cv_get(CV_VCA), trim_dac);
+		       hw_cv_get(CV_RES), hw_cv_get(CV_VCA), hw_trim());
+#if BOARD_CARD
+		printf("pan %d offset %d\n", synth_pan_index(), synth_pan_cal());
+#endif
 	} else if (starts(s, "note", &r)) {
 		synth_note_on(parse_int(&r), 0);
 	} else if (starts(s, "off", &r)) {
 		synth_all_off();
-	} else if (starts(s, "wave", &r)) {
+#if HAS_DCO
+	} else if (starts(s, "wave", &r)) {               /* the DCO's waveforms (board 1) */
 		int m = parse_int(&r);
 		patch.wave = m & 15;
 		if (*r) patch.pw = parse_int(&r);
+#endif
 	} else if (starts(s, "preset", &r)) {
 		synth_preset(parse_int(&r));
+#if HAS_TUNES
 	} else if (starts(s, "tune", &r)) {
 		synth_tune_play(parse_int(&r));
+#endif
 	} else if (starts(s, "cv", &r)) {
 		while (*r == ' ') r++;
 		int ch = !strncmp(r, "amp", 3) ? CV_AMP : !strncmp(r, "cut", 3) ? CV_CUT :
@@ -132,14 +150,54 @@ static __attribute__((noinline)) void run(const char *s)
 		r += 3;
 		synth_manual = 1;
 		hw_cv_set(ch, parse_int(&r));
+#if HAS_DCO
 	} else if (starts(s, "dco", &r)) {
 		synth_manual = 1;
 		synth_dco_note(parse_int(&r) << 8);
+#endif
 	} else if (starts(s, "auto", &r)) {
 		synth_manual = 0;
 	} else if (starts(s, "trim", &r)) {
-		trim_dac = parse_int(&r);
-		hw_leds_dac(leds, trim_dac);
+		hw_trim_set(parse_int(&r));
+#if BOARD_CARD
+	} else if (starts(s, "cal", &r) && !strncmp(r, " show", 5)) {
+		cal_print();
+#if HAS_CAL_RUN
+	} else if (starts(s, "pancal", &r)) {            /* pancal: the pan centre alone (cal 8), stored */
+		if (cal_run(CAL_PAN, 1)) printf("cal save %d\n", cal_save());
+	} else if (starts(s, "cal", &r)) {               /* cal [mask | show | clear]: loopback calibration (cal.c) */
+		while (*r == ' ') r++;
+		if (!strncmp(r, "show", 4)) {
+			cal_print();
+		} else if (!strncmp(r, "clear", 5)) {
+			cal_clear();
+			printf("cal cleared\n");
+		} else {
+			int m = *r ? parse_int(&r) : CAL_ALL;
+			if (cal_run(m & CAL_ALL, 1)) printf("cal save %d\n", cal_save());
+		}
+	} else if (starts(s, "freq", &r)) {              /* freq: frequency and rms at VCAOUT (loopback) */
+		float f = cal_freq(), a = cal_rms();
+		printf("freq %d.%d Hz, %d mV rms\n", (int)f, (int)(f * 10) % 10, (int)a);
+	} else if (starts(s, "cutf", &r)) {              /* cutf <Hz>: CV_CUT for a -3 dB cutoff by the calibrated law */
+		int hz = parse_int(&r), u = cal_cut_units(hz);
+		synth_manual = 1;
+		int c = cal_cut_code(u);
+		hw_cv_set(CV_CUT, c);
+		printf("cutf: %d units above 16 Hz -> CV_CUT %d\n", u, c);
+	} else if (starts(s, "resthr", &r)) {            /* resthr [cut code]: find the self-oscillation threshold */
+		int c = *r ? parse_int(&r) : 2000;
+		synth_manual = 1;
+		hw_dac_stop();
+		printf("resthr: CV_RES %d at CV_CUT %d\n", cal_res_threshold(c), c);
+#endif
+	} else if (starts(s, "panoff", &r)) {            /* panoff [units]: show or set the pan centre offset */
+		if (*r)
+			synth_pan_cal_set(parse_int(&r));
+		printf("pan offset %d\n", synth_pan_cal());
+	} else if (starts(s, "pan", &r)) {               /* pan <0...128>: 0 hard left, 64 centre, 128 hard right */
+		synth_pan(parse_int(&r));
+#endif
 	} else if (starts(s, "leds", &r)) {
 		while (*r == ' ') r++;                      /* hex, with or without 0x (decimal parse read "e000" as 0) */
 		if (r[0] == '0' && r[1] == 'x') r += 2;
@@ -151,7 +209,7 @@ static __attribute__((noinline)) void run(const char *s)
 			v = (uint16_t)(v << 4 | d);
 		}
 		leds = v;
-		hw_leds_dac(leds, trim_dac);
+		hw_leds_dac(leds, hw_trim());
 	} else if (starts(s, "dac", &r)) {                /* dac [clear]: DAC mode, DMA transfers left (must change), */
 		uint16_t c0 = hw_dac_count();               /* render statistics since the start (or the last clear), */
 		Delay_Us(100);                              /* control tick (cycles): entry latency overall and while a */
@@ -232,7 +290,9 @@ static __attribute__((noinline)) void run(const char *s)
 		hw_sync_get(&n1, &f1, &l1);
 		if (n1 - n0 < 2) { printf("sync: %lu edges in %d ms\n", n1 - n0, ms); return; }
 		uint32_t per = (l1 - l0) / (n1 - n0);       /* HSI cycles per SYNC period (48000 = exact) */
-		int32_t ppm = (int32_t)(((int64_t)(l1 - l0) * 1000000) / ((int64_t)(n1 - n0) * (F_CPU / 1000)) - 1000000);
+		uint32_t den = (n1 - n0) * (F_CPU / 1000000);   /* expected cycles / 1000 */
+		int32_t dev = (int32_t)(l1 - l0 - den * 1000);   /* cycles off the nominal 48000 per period */
+		int32_t ppm = dev / (int32_t)den * 1000 + dev % (int32_t)den * 1000 / (int32_t)den;   /* 32 bit only */
 		printf("sync: %lu edges, %lu cycles per period, HSI %c%ld ppm against SYNC\n", n1 - n0, per,
 		       ppm < 0 ? '-' : '+', ppm < 0 ? -ppm : ppm);   /* the small printf has no '+' flag */
 	} else if (starts(s, "bus", &r)) {                /* bus: voice bus state and counters (bus.h) */
@@ -245,6 +305,11 @@ static __attribute__((noinline)) void run(const char *s)
 		       b.st.framing, b.st.uart, b.st.late, b.st.far, b.st.qfull, b.st.slips);
 		printf("late_ticks %u underruns %u sync_gaps %u repairs %u replies %u other %u\n", b.st.late_ticks,
 		       b.st.underruns, b.st.sync_gaps, b.st.repairs, b.st.replies, b.st.other);
+#endif
+#if BOARD_CARD
+	} else if (starts(s, "pins", &r)) {               /* [2026-11-28] open / short test of the MCU pins (pintest.c) */
+		void pintest_run(void);
+		pintest_run();
 #endif
 	} else if (starts(s, "drive", &r)) {              /* drive <a|b|c|d><0-7> <0|1|z>: a pin as output / input */
 		while (*r == ' ') r++;                      /* (diagnostics: find where a bench wire lands) */
