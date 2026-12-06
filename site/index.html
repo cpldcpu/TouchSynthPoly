@@ -131,6 +131,7 @@ section{padding-block:56px;border-top:1px solid var(--line)}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:14px}
 figure.fig{margin:0;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 figure.fig img{display:block;width:100%;height:auto}
+figure.fig.photo{max-width:760px;margin:0 auto 14px}
 figure.fig figcaption{flex:1;background:var(--surface);color:var(--muted);font-size:14.5px;line-height:1.45;padding:10px 14px;border-top:1px solid var(--line)}
 .flow{font:500 13.5px/1.9 var(--mono);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin:20px 0;overflow-x:auto;white-space:nowrap}
 .flow i{color:var(--copper);font-style:normal;padding:0 4px}
@@ -272,6 +273,10 @@ footer{border-top:1px solid var(--line);padding-block:24px;font-size:14.5px;colo
     voice microcontrollers and the connectors are soldered by hand. The cards plug into eight sockets on the
     backplane and can be changed between sessions.</p>
   </div>
+  <figure class="fig photo"><img src="img/backplane_photo.jpg" loading="lazy" width="1600" height="1600"
+    alt="Photo of the backplane with eight voice cards standing in their sockets, status LEDs lit, a USB-C cable and a line-out cable plugged in.">
+    <figcaption>The first build: the backplane with all eight voice cards, powered over USB-C, line out on the
+    right.</figcaption></figure>
   <div class="figs">
     <figure class="fig"><img src="img/voice_iso.jpg" loading="lazy" width="1000" height="729"
       alt="3D render of the voice card: the microcontroller on the left, op-amps and transistors of the filter and VCA, a 2 × 8 pin connector at the bottom edge.">

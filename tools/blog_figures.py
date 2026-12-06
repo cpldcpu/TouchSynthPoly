@@ -6,6 +6,7 @@ The drawing helpers and the two themes are those of TouchSynth's tools/blog_figu
   voice_bus_*     how the controller talks to the cards: three lines, the packet, the frame timing (bus.md)
   pan_*           the stereo pan stage: current steering on the VCA's collectors (hw/voice.py, sheet "vca")
   oscillator_*    the digital oscillators: control tick, renderer, error feedback, PWM and filter (dsp.c, spec 3)
+  dev_flow_*      from the fork to eight cards playing on their own (dates and times from the commits)
 
 Needs playwright and Edge (only to rasterise the SVGs):  python tools/blog_figures.py
 """
@@ -421,10 +422,82 @@ def oscillator_svg(c):
     return page(s, c, 1600, 700)
 
 
+# ------------------------------------------------------------------------------------------------- dev flow
+def dev_flow_svg(c):
+    """Development flow from the fork to eight cards playing on their own (times: commits, local time)."""
+    s = Svg()
+
+    def step(x1, x2, yc, when, title, l1, l2, note=()):
+        rect(s, x1, yc - 48, x2, yc + 48)
+        m = (x1 + x2) / 2
+        s.text(x1, yc - 58, when, cls="cop")
+        s.text(m, yc - 16, title, "middle", "bt"); s.text(m, yc + 8, l1, "middle", "n"); s.text(m, yc + 28, l2, "middle", "n")
+        for i, t in enumerate(note):
+            s.text(m, yc + 76 + 20 * i, t, "middle", "cop" if i == 0 else "n")
+
+    # ---- design phase
+    s.text(30, 40, "DESIGN · 18–20 OCT", cls="h")
+    s.text(1530, 40, "seven weeks from the fork to eight voices playing on their own", "end", "n")
+    y1 = 140
+    xs = [30 + 255 * i for i in range(6)]
+    steps = (("Sun 18 Oct 17:41", "Oscillators in code", "measured on TouchSynth", "board 1: DCO vs PWM DAC"),
+             ("18:58", "Simulations", "reconstruction, 5 V core,", "mixer, stereo pan"),
+             ("20:34", "Specification", "design document,", "voice bus protocol"),
+             ("22:55", "Voice card", "schematic and netlist,", "voice firmware phase 1"),
+             ("Mon 19 Oct 22:45", "Backplane", "4-layer PCB; bus and", "USB-MIDI on the bench"),
+             ("Tue 20 Oct 12:00", "Order", "host port, effects slot,", "pre-order bench checks"))
+    for x, st in zip(xs, steps):
+        step(x, x + 215, y1, *st)
+    for x in xs[:-1]:
+        s.arrow((x + 215, y1), (x + 255, y1))
+    s.arrow((1172, y1 + 48), (1172, y1 + 76), (902, y1 + 76), (902, y1 + 48), cls="w ctl", head="cop")
+    s.text(1037, y1 + 98, "too little CPU under bus load:", "middle", "cop")
+    s.text(1037, y1 + 118, "renderer rewritten, 4–5× faster", "middle", "n")
+    # single source of truth
+    rect(s, 30, y1 + 140, 1530, y1 + 202, cls="grp")
+    s.text(50, y1 + 166, "Python sources hold the parts, values and nets of both boards.", cls="bs")
+    s.text(50, y1 + 188, "Scripts turn them into simulation netlists, KiCad schematics, placed and routed PCBs, fab data "
+                         "and the report's tables, so the simulated and the built circuit cannot drift apart", cls="n")
+    # ---- wait
+    yw = 396
+    s.arrow((1417, y1 + 48), (1417, y1 + 120), (1545, y1 + 120), (1545, yw), (12, yw), (12, yw + 132), (30, yw + 132),
+            cls="w ctl dashed", head="cop")
+    s.text(30, yw - 12, "five and a half weeks: boards made and assembled at JLCPCB", cls="cop")
+    s.text(1525, yw - 12, "meanwhile: a browser app with an emulator of the instrument", "end", "n")
+    # ---- bring-up phase
+    s.text(30, yw + 36, "BRING-UP · 28 NOV – 6 DEC", cls="h")
+    y2 = yw + 132
+    steps = (("Sat 28 Nov", "Voice card 1", "alone on the bench:", "loopback, filter, pan",
+              ("pan steered the wrong", "way: fixed in firmware")),
+             ("Sat 28 Nov", "Backplane", "3.3 V, then 5 V: clock,", "flash, NRST, USB, mixer",
+              ("SYNC hum on the left out:", "a 2 µs pulse removes it")),
+             ("Sun 29 Nov 00:17", "Eight cards", "flashed and tested", "through the backplane",
+              ("three open corner pins:", "reworked, all eight pass")),
+             ("00:50", "Playing live", "Toccata and a suite,", "one take on eight cards",
+              ("empty patch slots after", "a card restart: fixed")),
+             ("Sun 6 Dec", "Sound and pieces", "velocity, FM, chords;", "Clair de lune, synth-pop",
+              ("supply, crosstalk and", "voice stealing checked")),
+             ("15:44", "On its own", "pieces in the SPI flash,", "the reset button plays",
+              ("then a video", "and the website")))
+    for x, st in zip(xs, steps):
+        step(x, x + 215, y2, *st)
+    for x in xs[:-1]:
+        s.arrow((x + 215, y2), (x + 255, y2))
+    # ---- who did what
+    yb = y2 + 132
+    s.wire((30, yb), (1530, yb), cls="ax")
+    s.text(30, yb + 30, "HUMAN", cls="h")
+    s.text(110, yb + 30, "goals and decisions, soldering and rework, plugging cards, the bench set-up, listening", cls="n")
+    s.text(30, yb + 56, "CLAUDE", cls="h")
+    s.text(110, yb + 56, "circuits, simulations, layout scripts, firmware, bench measurements through the lab PC, "
+                         "tests, music, report and website", cls="n")
+    return page(s, c, 1560, yb + 80)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     figs = (("system", system_svg), ("voice_card", voice_card_svg), ("voice_bus", voice_bus_svg), ("pan", pan_svg),
-            ("oscillator", oscillator_svg))
+            ("oscillator", oscillator_svg), ("dev_flow", dev_flow_svg))
     with sync_playwright() as p:
         b = p.chromium.launch(channel="msedge")
         for th, c in THEMES.items():
