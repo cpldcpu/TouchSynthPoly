@@ -201,6 +201,12 @@ PRESETS["sqbass_dac"] = dict(saw=0.0, cutoff=380.0, env_amt=2.2, res=0.3, keytra
 PRESETS["pulse_dac"] = dict(saw=0.0, cutoff=1600.0, env_amt=1.5, res=0.25, keytrack=0.6, vol=0.85, vel_sens=0.5,
                             fenv=("adsr", 0.002, 0.2, 0.4, 0.1), aenv=("adsr", 0.003, 0.3, 0.6, 0.08),
                             dsp=dict(kind="osc", pw=0.25, osc=[("pulse", 0.6, 0.0), ("pulse", 0.35, 12.0)]))
+# [2026-12-06] chord: three equal saws, a major triad until PARAM OSCn_COARSE (CC 102-104) sets the chord's notes (one
+# card plays a three-note chord, paraphonic: one filter, one envelope); a few cent apart for width. Program 44.
+PRESETS["chord_dac"] = dict(saw=0.0, cutoff=1400.0, env_amt=1.2, res=0.15, keytrack=0.5, vol=0.85, vel_sens=0.5,
+                            fenv=("adsr", 0.005, 0.5, 0.5, 0.4), aenv=("adsr", 0.005, 0.8, 0.7, 0.4),
+                            dsp=dict(kind="osc", pw=0.5, osc=[("saw", 0.32, 0.0), ("saw", 0.32, 4.04),
+                                                              ("saw", 0.32, 6.97)]))
 
 def _transpose(steps, d):
     return [(n + d if n else 0, ln, fl) for n, ln, fl in steps]

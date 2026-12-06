@@ -1158,6 +1158,9 @@ static void midi_msg(uint8_t status, const uint8_t *d, uint8_t lead)
 		else if (d[0] == 7) ctrl_put(M_PARAM, pm, pv, 47, d[1], lead);
 		else if (d[0] == 71) ctrl_put(M_PARAM, pm, pv, 33, d[1] * 2, lead);
 		else if (d[0] == 74) ctrl_put(M_PARAM, pm, pv, 32, d[1] * 20, lead);
+		else if (d[0] >= 102 && d[0] <= 107)        /* [2026-12-06] OSCn_COARSE (102-104: semitones - 64) / _FINE
+		                                               (105-107: cent - 64): chords on one card (paraphonic) */
+			ctrl_put(M_PARAM, pm, pv, (d[0] - (d[0] < 105 ? 102 : 105)) * 6 + (d[0] < 105 ? 2 : 3), d[1] - 64, lead);
 	}
 }
 

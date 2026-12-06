@@ -41,6 +41,9 @@ void dsp_select(int patch);                            /* 1... = DSP_PATCH_TABLE
 void dsp_strike(uint8_t note, uint8_t vel);            /* modal: vel 0...255; fm: restarts the index envelopes, the
                                                           peaks scaled by vel / 255 */
 void dsp_pitch(int32_t pitch, int gate);               /* osc, 1 kHz: pitch in 1/256 semitone, gate 0 = silent */
+void dsp_osc_tune(int k, int coarse, int fine);         /* [2026-12-06] osc k (0...2): pitch offset coarse semitones +
+                                                          fine cent (PARAM OSCn_COARSE / _FINE, midi.md 4); < -999:
+                                                          keep that part. Back to the patch's at the next select */
 void dsp_phase_reset(void);                            /* osc: restart the oscillator phases with the next state */
 void dsp_commit(uint32_t t);                           /* control tick: queue the staged state for time t, 0 = now */
 void dsp_clock(uint32_t frame_cycles_q8);              /* pitch lock: HCLK cycles per SYNC frame (Q8); the phase steps

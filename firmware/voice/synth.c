@@ -506,6 +506,10 @@ static uint8_t time_idx(int16_t v) { return v < 0 ? 0 : v > 127 ? 127 : v; }
 int synth_bus_param(uint8_t id, int16_t v)
 {
 	switch (id) {
+#if defined(CH32V006)
+	case 2: case 8: case 14: dsp_osc_tune(id / 6, v, -1000); break;   /* [2026-12-06] OSCn_COARSE, semitones */
+	case 3: case 9: case 15: dsp_osc_tune(id / 6, -1000, v); break;   /* OSCn_FINE, cent */
+#endif
 	case 20: patch.glide = time_idx(v); break;
 	case 28: patch.lfo_pitch = v < 0 ? 0 : v > 255 ? 255 : v; break;
 	case 32: patch.cutoff = v + 82; break;          /* above 20 Hz -> above CUT_F0_HZ (16): 256 log2(20 / 16) */

@@ -369,6 +369,9 @@ static uint32_t pw_off;                             /* pulse width as a phase of
 static uint32_t osc_bias;                           /* 16384 << 16 - 32768 x the saws' levels (osc_block) */
 static uint8_t n_saw;                               /* saws: the fused runs take two, a third adds (osc_block) */
 static osc_t *saw_o[MAXO];
+static int8_t osc_coarse[MAXO], osc_fine[MAXO];     /* [2026-12-06] the offsets in use: semitones, cent (from the patch
+                                                       at the select, then PARAM OSCn_COARSE / _FINE: a card plays a
+                                                       chord on its oscillators, paraphonic) */
 
 static void osc_init(const dsp_patch_t *p)
 {
@@ -380,6 +383,9 @@ static void osc_init(const dsp_patch_t *p)
 		osc[i].ph = (uint32_t)i * 0x55555555u;      /* spread start phases */
 		osc[i].inc = 0;
 		osc[i].inv = osc[i].sinv = 0;
+		int c = (t->offset >= 0 ? t->offset + 128 : t->offset - 128) / 256;   /* nearest semitone, the rest in cent */
+		osc_coarse[i] = c;
+		osc_fine[i] = ((t->offset - c * 256) * 100) / 256;
 	}
 	osc_bias = 16384u << 16;
 	n_saw = 0;
@@ -418,6 +424,17 @@ void dsp_pitch(int32_t p, int gate)                 /* staged: applied with the 
 
 void dsp_phase_reset(void) { st_flags |= VS_PHASE; }
 
+void dsp_osc_tune(int k, int coarse, int fine)
+{
+	if (k < 0 || k >= MAXO)
+		return;
+	if (coarse >= -999)
+		osc_coarse[k] = coarse < -36 ? -36 : coarse > 36 ? 36 : coarse;
+	if (fine >= -999)
+		osc_fine[k] = fine < -100 ? -100 : fine > 100 ? 100 : fine;
+	q_flags = 0xFF;                                 /* the next state is queued (and applies the new offset) */
+}
+
 void dsp_clock(uint32_t q8)
 {
 	int32_t dq = (int32_t)q8 - (FRAME_CYCLES << 8); /* scale = 1 / (1 + dq / N) ~ 1 - dq / q8 (|dq / N| < 1/32) */
@@ -436,7 +453,7 @@ static void vs_apply(const vstate_t *v)
 		return;
 	if (cur->kind == DSP_OSC) {
 		for (int i = 0; i < n_osc; i++) {
-			osc_rate((int32_t)v->pitch + osc_tab[cur->first + i].offset, &osc[i]);
+			osc_rate((int32_t)v->pitch + osc_coarse[i] * 256 + (osc_fine[i] * 256) / 100, &osc[i]);
 			if (v->flags & VS_PHASE)
 				osc[i].ph = (uint32_t)i * 0x55555555u;
 		}
