@@ -28,6 +28,10 @@ board 1; the analog filter and VCA are its circuits, redesigned for a single 5 V
 
 Design: cpldcpu & Claude Opus 5.5.
 
+<img src="site/img/backplane_photo.jpg" width="70%" alt="The backplane with eight voice cards">
+
+*The first build: the backplane with all eight voice cards, powered over USB-C, line out on the right.*
+
 <p>
 <img src="site/img/voice_iso.jpg" width="49%" alt="3D render of the voice card">
 <img src="site/img/backplane_iso.jpg" width="49%" alt="3D render of the backplane">
