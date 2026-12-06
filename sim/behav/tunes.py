@@ -121,6 +121,15 @@ PRESETS["ep_dac"] = dict(saw=0.0, cutoff=300.0, env_amt=3.5, res=0.1, keytrack=0
                          fenv=("adsr", 0.003, 0.9, 0.2, 1.2), aenv=("adsr", 0.004, 4.0, 0.15, 1.5),
                          dsp=dict(kind="osc", pw=0.3, osc=[("saw", 0.45, 0.0), ("saw", 0.3, 0.05),
                                                            ("pulse", 0.2, 12.03)]))
+# [2026-12-06] Clair de lune with a voice per role (clair_events.py --voices roles): the melody sings (a soft attack, held,
+# 7-cent vibrato: a reed / string between the struck voices), the left hand plucks (hollow pulse + saw, dark, rings out).
+PRESETS["song_dac"] = dict(saw=0.0, cutoff=450.0, env_amt=2.2, res=0.15, keytrack=0.8, vol=0.85, vel_sens=0.8,
+                           lfo_rate=5.2, lfo_pitch=7.0,
+                           fenv=("adsr", 0.06, 0.8, 0.5, 0.8), aenv=("adsr", 0.035, 1.5, 0.6, 0.9),
+                           dsp=dict(kind="osc", pw=0.3, osc=[("saw", 0.5, 0.0), ("pulse", 0.35, 0.04)]))
+PRESETS["harp_dac"] = dict(saw=0.0, cutoff=200.0, env_amt=3.0, res=0.1, keytrack=0.9, vol=0.95, vel_sens=0.9,
+                           fenv=("adsr", 0.002, 0.4, 0.1, 0.8), aenv=("adsr", 0.002, 2.5, 0.05, 1.8),
+                           dsp=dict(kind="osc", pw=0.5, osc=[("pulse", 0.5, 0.0), ("saw", 0.4, 0.07)]))
 
 def _transpose(steps, d):
     return [(n + d if n else 0, ln, fl) for n, ln, fl in steps]
