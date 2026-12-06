@@ -57,6 +57,7 @@ static uint16_t boot_ms;
 static uint8_t stack[8], n_stack;
 static uint8_t gate;                    /* a note is held (bus VOICE_STATE compares with it) */
 static int32_t bend, tuning;            /* 1/256 semitone: bus CTRL 0 (pitch bend), CONFIG */
+static uint8_t bend_range = 2;          /* [2026-12-06] semitones at full bend (PARAM 54 BEND_RANGE) */
 static uint16_t wheel, expr = 16383;    /* bus CTRL 1 (mod wheel: vibrato), 3 (expression: level) */
 static uint8_t pan_i = PAN_N / 2;       /* bus CTRL 6 (card): R share pan_i / (PAN_N - 1), centre 64 */
 static int32_t pitch_out;               /* the last tick's oscillator pitch (diagnostics) */
@@ -469,7 +470,7 @@ int synth_bus_state(int g, int32_t p)               /* VOICE_STATE: 1 if the voi
 void synth_bus_ctrl(uint8_t id, int16_t v)
 {
 	switch (id) {
-	case 0: bend = v / 16; break;                   /* -8192...8191 = +-2 semitones (BEND_RANGE: patch, later) */
+	case 0: bend = (v * bend_range) / 32; break;    /* -8192...8191 = +-bend_range semitones (1/256 semitone) */
 	case 1: wheel = v < 0 ? 0 : v > 16383 ? 16383 : v; break;
 	case 3: expr = v < 0 ? 0 : v > 16383 ? 16383 : v; break;
 	case 5: lfo_phase = 0; break;
@@ -510,6 +511,7 @@ int synth_bus_param(uint8_t id, int16_t v)
 	case 2: case 8: case 14: dsp_osc_tune(id / 6, v, -1000); break;   /* [2026-12-06] OSCn_COARSE, semitones */
 	case 3: case 9: case 15: dsp_osc_tune(id / 6, -1000, v); break;   /* OSCn_FINE, cent */
 #endif
+	case 54: bend_range = v < 0 ? 0 : v > 24 ? 24 : v; break;   /* [2026-12-06] BEND_RANGE, semitones */
 	case 20: patch.glide = time_idx(v); break;
 	case 28: patch.lfo_pitch = v < 0 ? 0 : v > 255 ? 255 : v; break;
 	case 32: patch.cutoff = v + 82; break;          /* above 20 Hz -> above CUT_F0_HZ (16): 256 log2(20 / 16) */

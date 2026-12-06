@@ -1161,6 +1161,8 @@ static void midi_msg(uint8_t status, const uint8_t *d, uint8_t lead)
 		else if (d[0] >= 102 && d[0] <= 107)        /* [2026-12-06] OSCn_COARSE (102-104: semitones - 64) / _FINE
 		                                               (105-107: cent - 64): chords on one card (paraphonic) */
 			ctrl_put(M_PARAM, pm, pv, (d[0] - (d[0] < 105 ? 102 : 105)) * 6 + (d[0] < 105 ? 2 : 3), d[1] - 64, lead);
+		else if (d[0] == 108)                        /* [2026-12-06] BEND_RANGE, semitones (PARAM 54) */
+			ctrl_put(M_PARAM, pm, pv, 54, d[1], lead);
 	}
 }
 

@@ -207,6 +207,15 @@ PRESETS["chord_dac"] = dict(saw=0.0, cutoff=1400.0, env_amt=1.2, res=0.15, keytr
                             fenv=("adsr", 0.005, 0.5, 0.5, 0.4), aenv=("adsr", 0.005, 0.8, 0.7, 0.4),
                             dsp=dict(kind="osc", pw=0.5, osc=[("saw", 0.32, 0.0), ("saw", 0.32, 4.04),
                                                               ("saw", 0.32, 6.97)]))
+# [2026-12-06] tracker arrangements (tools/tracker_arrange.py), programs 45-46: a lead without its own vibrato (the
+# module's vibrato and slides come as pitch bend), and a slow paraphonic pad (three saws, the chord set by CC 102-104)
+PRESETS["xmlead_dac"] = dict(saw=0.0, cutoff=2200.0, env_amt=1.0, res=0.2, keytrack=0.6, vol=0.85, vel_sens=0.3,
+                             fenv=("adsr", 0.01, 0.6, 0.6, 0.3), aenv=("adsr", 0.04, 0.5, 0.85, 0.35),
+                             dsp=dict(kind="osc", pw=0.4, osc=[("saw", 0.5, 0.0), ("pulse", 0.4, 0.06)]))
+PRESETS["xmpad_dac"] = dict(saw=0.0, cutoff=1600.0, env_amt=0.6, res=0.15, keytrack=0.5, vol=0.85, vel_sens=0.3,
+                            fenv=("adsr", 0.8, 1.5, 0.7, 1.2), aenv=("adsr", 0.9, 1.0, 0.9, 1.4),
+                            dsp=dict(kind="osc", pw=0.5, osc=[("saw", 0.32, 0.0), ("saw", 0.32, 0.07),
+                                                              ("saw", 0.32, -0.07)]))
 
 def _transpose(steps, d):
     return [(n + d if n else 0, ln, fl) for n, ln, fl in steps]
