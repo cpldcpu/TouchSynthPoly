@@ -12,6 +12,9 @@
  * records at their times from the 1 kHz frame clock, in groups of up to 60 bytes per publish. At the end the pans go
  * back to the centre and the voices to 1 (as bp_play), or with PF_LOOP the piece starts again after 1 s.
  * PF_AUTO: played after power-up, once the enumeration is done (the first such slot).
+ * [2026-12-06] The reset button (SW1, the controller's NRST): after a pin reset (not power-up, not a software reset
+ * as minichlink's) the controller plays the next valid slot after the one the button started last (slot 0 first);
+ * so every press steps to the next piece. Remembered in the backup register DATAR1 (lost on a power cycle).
  *
  * SPI1 is shared with the 74HC595 (NRST), which the frame interrupt writes during an enumeration: while a flash
  * transaction holds CS_N low (spi_owner) such a write is deferred and done when CS_N goes high.
@@ -123,7 +126,7 @@ static uint32_t rd32(const uint8_t *p) { return p[0] | p[1] << 8 | p[2] << 16 | 
 /* ---- player */
 enum { PL_OFF, PL_SETUP, PL_POLY, PL_RUN, PL_GAP };
 static struct {
-	uint8_t st, slot, flags, auto_done;
+	uint8_t st, slot, flags, auto_done, button;      /* button: started by the reset button */
 	uint8_t hdr[64];
 	uint32_t base, end, rd;                               /* flash: the records, their end, the next byte to read */
 	uint32_t ms, t0, tw, t_next;                          /* ms: a 32-bit frame clock; t_next: the next record */
@@ -247,6 +250,27 @@ static void player_poll(void)
 			return;
 		pl.auto_done = 1;
 		uint8_t h[64];
+		if ((rst_flags & RCC_PINRSTF) && !(rst_flags & (RCC_PORRSTF | RCC_SFTRSTF))) {
+			/* [2026-12-06] the reset button (SW1 on NRST): the next stored piece after the one the button played
+			   last (backup register DATAR1 = that slot + 1; it survives a reset, not a power cycle) */
+			RCC->APB1PCENR |= RCC_APB1Periph_PWR | RCC_APB1Periph_BKP;
+			PWR->CTLR |= PWR_CTLR_DBP;
+			int last = (int)BKP->DATAR1 - 1;
+			for (int k = 1; k <= FL_SLOTS; k++) {
+				int s = (last + k + FL_SLOTS) % FL_SLOTS;
+				if (last < 0)
+					s = k - 1;
+				if (pl_check(s, pl.hdr)) {
+					BKP->DATAR1 = s + 1;
+					pl.slot = s;
+					pl.loops = 0;
+					pl.button = 1;
+					pl_start();
+					return;
+				}
+			}
+			return;
+		}
 		for (int s = 0; s < FL_SLOTS; s++) {
 			fl_read(s * FL_SLOT, h, 64);
 			if (!memcmp(h, "TSP1", 4) && (h[16] & PF_AUTO) && pl_check(s, pl.hdr)) {
@@ -318,10 +342,10 @@ static void player_line(void)
 	memcpy(t, pl.hdr + 40, 24);
 	t[24] = 0;
 	static const char *const st[] = { "off", "setup", "poly", "run", "gap" };
-	int n = snprintf(s, sizeof s, "play %s slot %u pos_ms %lu sent %lu late %lu late_max %lu loops %lu title %s\n",
+	int n = snprintf(s, sizeof s, "play %s slot %u pos_ms %lu sent %lu late %lu late_max %lu loops %lu button %u rst %08lx title %s\n",
 	                 st[pl.st], pl.slot, pl.st == PL_RUN ? (unsigned long)(pl.ms - pl.t0) : 0ul,
 	                 (unsigned long)pl.sent, (unsigned long)pl.late, (unsigned long)pl.late_max,
-	                 (unsigned long)pl.loops, t);
+	                 (unsigned long)pl.loops, pl.button, (unsigned long)rst_flags, t);
 	for (int i = 0; i < n; i++)
 		uart_putc(s[i]);
 }

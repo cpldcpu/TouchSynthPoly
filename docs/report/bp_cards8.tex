@@ -164,6 +164,10 @@ change); new presets are appended (28--49), so the older ones keep their numbers
     checked with a controller reset and no command from the PC: the music started \SI{2.3}{s} after the reset, the
     eight cards' enumeration included. The loop flag repeats the piece (1\,s gap); stop, an erased slot (refused)
     and the PC path (\file{bp\_play.py}) afterwards were checked too.
+  \item \textbf{The reset button (SW1)} starts the pieces: after a pin reset (not a power-up, not a software reset
+    such as minichlink's, told apart by the reset flags) the controller plays the next stored piece after the one the
+    button started last, remembered in a backup register. Checked by hand: the first press played slot~0, the second
+    switched to slot~1, each about \SI{1.5}{s} after the press; minichlink resets stay silent.
   \item \textbf{Shared bus:} SPI1 also clocks the 74HC595 (the slots' NRST), which the frame interrupt writes during
     an enumeration. A write that comes while a flash transaction holds CS\_N is deferred to its end.
 \end{itemize}

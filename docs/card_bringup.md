@@ -316,6 +316,9 @@ U7 is fitted (BY25D16, 2 MB); retested with eight cards in: JEDEC 68 40 15, 2 MB
 - **Without a PC:** the autoplay flag starts the slot after power-up once the cards are enumerated: music 2.3 s
   after a controller reset with no PC command. Loop (1 s gap), stop, an erased slot (refused) and the PC path
   afterwards checked.
+- **Reset button (SW1):** after a pin reset (not power-up, not minichlink's software reset) the controller plays the
+  next stored piece after the one the button started last (backup register). Checked: press 1 played slot 0, press 2
+  slot 1, each about 1.5 s after the press; minichlink resets stay silent.
 - **Shared SPI1:** a 74HC595 (NRST) write from the frame interrupt during a flash transaction is deferred to its end.
 
 ## Card LEDs in use (2026-12-06)
@@ -329,7 +332,7 @@ LEDs and the note-offs put them out; STAT steady on all eight.
 
 | Item | State | To do |
 |---|---|---|
-| USB host port | host power switch checked | enumerate a USB-MIDI keyboard (`make USBH=1`), play the cards from it; then start the stored pieces from it |
+| USB host port | host power switch checked | enumerate a USB-MIDI keyboard (`make USBH=1`), play the cards from it; program change to pick a stored piece |
 | 5 V power path | runs on USB-C and the lab supply | inrush; polyfuse, TVS, power jumper |
 | J6 (USART1) | not fitted | fit; the USB suite's "USART1 still answers" |
 | End-to-end latency | USB-MIDI → execution frame 1.02–1.98 ms | USB-MIDI → audio edge on the scope |
