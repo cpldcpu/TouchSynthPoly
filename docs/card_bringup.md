@@ -283,6 +283,6 @@ spectrum, each note's fundamental (±1.5 %) against its level with all eight hel
   +2.9 dB over the 250 ms before, the same as a NOTE_ON into a free voice (+2.5 / +3.4 dB): the attack of the new
   note, nothing more.
 - **After all notes off** a DC step settles below 2 Hz over about 1.5 s (about −75 dBFS at first, probably the outputs' DC shifting as the VCAs
-  closing); every band from 20 Hz up is at the floor at once. Inaudible; the first version of the check measured
+  close); every band from 20 Hz up is at the floor at once. Inaudible; the first version of the check measured
   broadband rms and failed on it.
 - Bus clean (no CRC or framing errors, nothing late).
