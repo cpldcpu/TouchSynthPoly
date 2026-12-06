@@ -94,9 +94,9 @@ On the lab supply (Korad KA3005D, \SI{5.00}{V}) the board draws 98--\SI{102}{mA}
 \SI{11}{mA} per card on top of the backplane's \SI{10}{mA}) and 110--\SI{112}{mA} with all eight voices playing, far below a USB port's \SI{500}{mA}. On the real +5V at the
 card connector the ripple is the same as on USB-C (0.51--\SI{0.59}{mV} rms in the audio band); its largest lines,
 0.1--\SI{0.3}{mV}, are a series at \SI{0.73}{kHz} and its harmonics and, under load, the cards' \SI{1}{kHz} tick and its
-harmonics. The card sees \SI{4.736}{V}, \SI{26}{mV} less under load: about \SI{0.26}{V} are lost at \SI{0.1}{A},
-roughly \SI{2.6}{\ohm} between the supply and the card (to be cross-checked: the probe's ratio tolerance alone is about
-$\pm$\SI{50}{mV}).
+harmonics. The card sees only \SI{4.736}{V}: the lab supply's output itself droops at \SI{0.1}{A}. Back on USB-C, at the
+same point with the same probe, the card sees \SI{4.984}{V} idle and \SI{4.974}{V} with all eight voices
+(0.61--\SI{0.66}{mV} rms in the audio band): the path from the USB-C port to the cards is fine.
 
 \paragraph{Crosstalk.} The scope on the L output of the card in slot~2 (\file{tools/bp\_xtalk.py}, 10\,s single
 shots, lead\_dac, pan centre): alone, the card's E3 gives \SI{41}{mV} rms within $\pm$\SI{3}{Hz} of its fundamental. With

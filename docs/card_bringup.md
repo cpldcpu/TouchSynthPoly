@@ -221,10 +221,18 @@ the supply at 5.10 V it rose by only 14 mV. Measure the supply on the connector,
 - **Ripple:** the same as on USB-C. The largest lines in the audio band are 0.1–0.2 mV: at idle a series at 0.73 /
   1.46 / 2.2 / 2.93 kHz, under load lines at 1 / 2 / 3 kHz (the cards' control tick). None of them shows up
   at a card's output (crosstalk below).
-- **DC:** the card sees 4.736 V with the supply at 5.00 V: about 0.26 V lost at 0.1 A, roughly 2.6 Ω between the
-  supply and the card (bench leads, clips, the backplane's input path), 26 mV more under load. The absolute figure
-  carries the 10:1 probe's ratio tolerance (about ±1 %, ±50 mV); not yet cross-checked with a multimeter or by
-  measuring the supply's terminals with the same probe. The cards' analog core runs from this 5 V.
+- **DC:** the card sees 4.736 V with the supply at 5.00 V. The supply itself droops at 0.1 A (its output, observed
+  by the user); the board is not the cause.
+
+Back on USB-C, probe on the same point (+5V at the card connector of slot 2):
+
+| Load | DC at the card | rms 10 Hz–20 kHz | rms full band | pp |
+|---|---|---|---|---|
+| idle, 8 cards | 4.984 V | 0.63 mV | 3.4 mV | 42–44 mV |
+| 8 voices (moog_open) | 4.974 V | 0.61–0.66 mV | 3.9–4.0 mV | 62–64 mV |
+
+0.25 V more than on the lab supply with the same probe at the same point, and only 10 mV less under the full load:
+the path from the USB-C port to the card is fine. No line in the audio band above 0.16 mV.
 
 ### Crosstalk into a card (2026-12-06)
 
