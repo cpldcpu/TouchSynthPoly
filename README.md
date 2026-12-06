@@ -7,6 +7,11 @@ small plug-in card: a CH32V006 generates the oscillators digitally on a PWM DAC 
 controls an analog transistor-ladder filter and VCA. A backplane with a CH32V203 holds the USB interface
 (USB-MIDI), the voice bus, the 5 V supply and the stereo mixer.
 
+[![The backplane with eight voice cards, playing](site/img/synthpop_poster.jpg)](https://cpldcpu.github.io/TouchSynthPoly/)
+
+*The first build: eight voice cards on the backplane, playing an original synth-pop piece. The video and the
+recordings are on the [project site](https://cpldcpu.github.io/TouchSynthPoly/).*
+
 **Status (2026-12-06):** the first build runs: one backplane (100 × 100 mm, 4 layers) with eight voice cards
 (50 × 50 mm, 4 layers), all eight brought up and calibrated through the backplane. The cards play together on the
 voice bus, driven over USB-MIDI or from pieces stored in the backplane's SPI flash (the reset button plays the next
@@ -22,6 +27,14 @@ name the boards' silkscreen already carries). The digital oscillators were devel
 board 1; the analog filter and VCA are its circuits, redesigned for a single 5 V supply.
 
 Design: cpldcpu & Claude Opus 5.5.
+
+<p>
+<img src="site/img/voice_iso.jpg" width="49%" alt="3D render of the voice card">
+<img src="site/img/backplane_iso.jpg" width="49%" alt="3D render of the backplane">
+</p>
+
+*Left: the voice card (50 × 50 mm): CH32V006, PWM DAC, ladder filter, VCA and stereo pan. Right: the backplane
+(100 × 100 mm): CH32V203, USB-C device and USB-A host ports, SPI flash, eight slots and the stereo mixer.*
 
 ## Documents
 
