@@ -185,3 +185,18 @@ into the Toccata, as `01_TouchSynth/tools/suite.py` had mixed it from board 1's 
   lead_dac load the presets into fresh slots, all cards right (within 1.3 dB). Ruled out on the way: the pan law
   (constant within 1.1 dB from hard left to hard right on two cards), the card's PATCH_PRESET handling (it only fills
   the slot table), the expression controllers, the new firmware (the Toccata alone sounds as before, within 0.5 dB).
+
+### +5V at a card (2026-12-06)
+
+Backplane on USB-C power, scope CH1 (10:1, AC, 20 MHz limit) on the +5V / GND pins of the card in slot 2; one 50 Mpts capture over
+20 ms, read as the scope's raw samples and analysed offline (`tools/bp_rail_raw.py TAG [--hold SEC]`, with
+`tools/bp_hold.py` holding a Cmaj9 on all eight cards):
+
+| Load | DC | rms 10 Hz–20 kHz | rms full band (20 MHz) | pp |
+|---|---|---|---|---|
+| idle, 8 cards | 4.936 V | 0.66 mV | 3.8 mV | 37 mV |
+| 8 voices (moog_open) | 4.929 V | 0.64 mV | 3.9 mV | 53 mV |
+
+No line stands out in the audio band (all below 0.3 mV, none at SYNC's 1 kHz or its harmonics), nor at the 187.5 kHz
+carrier: the audio-band figure is the measurement floor. The full-band rms and the peaks are HF pick-up of the probe's
+ground lead. Open for V4: the supply current at full load, crosstalk, voice stealing.

@@ -2,7 +2,14 @@
 % data: docs/results/cards/, docs/results/backplane/, recordings in docs/audio/backplane/
 \subsection{Eight cards on the backplane}\label{sec:cards8}
 Six more cards, blank, went into slots 3--8. Each was brought up by the procedure of Section~\ref{sec:cardbp},
-one after the other, about 2 minutes per card (Table~\ref{tab:cards8}).
+one after the other, about 2 minutes per card (Table~\ref{tab:cards8}, Figure~\ref{fig:cards8photo}).
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=0.8\textwidth]{bp_cards8_photo.jpg}
+\caption{The backplane with all eight voice cards (2026-12-06). Behind: the UMC202HD on the line out. Right: the
+scope probe on the +5V and GND pins of the card in slot~2. Bottom left: the WCH-LinkE on the backplane's programming header.}
+\label{fig:cards8photo}
+\end{figure}
 
 \begin{table}[htbp]
 \centering\small
@@ -76,4 +83,11 @@ recordings in \file{docs/audio/backplane}).
     empty slots until the slot refresh came round. Now an enumerated card's slot records are cleared (bus.md~6);
     checked with a restart between two roll calls.
 \end{itemize}
+\paragraph{+5V at a card (2026-12-06).} The backplane is powered from USB-C. With the scope on the +5V pin of the card in
+slot~2 (10:1 probe, AC, \SI{20}{MHz} limit, one 50\,Mpts capture over \SI{20}{ms} read as raw samples,
+\file{tools/bp\_rail\_raw.py}), the rail carries \SI{0.66}{mV} rms in the audio band at idle and \SI{0.64}{mV} with all
+eight cards holding a chord (moog\_open); no line stands out, neither SYNC's \SI{1}{kHz} nor the
+\SI{187.5}{kHz} carrier, so this is the measurement's floor. The DC level is \SI{4.936}{V} and drops by \SI{7}{mV} under
+the chord.
+
 Open for stage V4: the supply current at full load, crosstalk between cards, voice stealing, the USB host port.
