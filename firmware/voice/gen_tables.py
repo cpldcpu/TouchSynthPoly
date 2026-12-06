@@ -113,6 +113,9 @@ def main():
     out.append("#if defined(CH32V006)")
     out.append(carray("uint32_t", "osc_inc_top", incs, per_line=8, comment="phase step at 187.5 kHz, MIDI 120 + i/16"))
     out.append(carray("uint32_t", "osc_inv_top", [round(2 ** 48 / x) for x in incs], per_line=8, comment="2^48 / step"))
+    # [2026-12-06] FM (dsp.c): one sine period, 1024 points and the first again (interpolation), Q15
+    out.append(carray("int16_t", "fm_sin", [round(32767 * math.sin(2 * math.pi * k / 1024)) for k in range(1025)],
+                      per_line=16, comment="sin, Q15, 1024 points + 1"))
     out.append("#endif")
     out.append(f"#define AMP_K {round(amp_k)}UL           /* S1: dco_gain {gain} */")
     out.append(f"#define RESET_COUNTS {round(T_RESET * F_TIM)}  /* 3 us reset pulse */")
@@ -166,7 +169,7 @@ def main():
                (4 if p.get("sub", 0) else 0) | (8 if p.get("noise", 0) else 0)
 
     # ---- digital voices on the PWM DAC (sim/behav/dsp.py): mode tables per DSP preset
-    dsp_modes, dsp_oscs, dsp_patches = [], [], []
+    dsp_modes, dsp_oscs, dsp_patches, dsp_fms = [], [], [], []
 
     def dsp_index(p):
         d = p.get("dsp")
@@ -182,6 +185,20 @@ def main():
             return len(dsp_patches)
         if d["kind"] == "noise":                                # [2026-11-29] white noise: level Q15 in gain (dsp.c)
             dsp_patches.append((0, 0, 0, 0, round(d.get("level", 0.8) * 32767), 2))
+            return len(dsp_patches)
+        if d["kind"] == "fm":                                   # [2026-12-06] carrier + 0...2 modulators (dsp.c)
+            # mods: (ratio, peak index, sustain index, decay s); indices in radians (DX style) -> cycles Q16
+            mods = d.get("mods", [])
+            assert len(mods) <= 2
+            fs_fm = 187500 / 4
+            q12 = lambda r: round(r * 4096)
+            cyc = lambda i: round(i / (2 * math.pi) * 65536)
+            m = list(mods) + [(0.0, 0.0, 0.0, 1.0)] * (2 - len(mods))
+            assert all(r * 4096 < 65536 for r, *_ in m) and d.get("carrier", 1.0) * 4096 < 65536
+            dsp_fms.append((q12(d.get("carrier", 1.0)), [q12(x[0]) for x in m], [cyc(x[1]) for x in m],
+                            [cyc(x[2]) for x in m], [round(math.exp(-1 / (x[3] * fs_fm)) * 2 ** 30) for x in m],
+                            cyc(d.get("fb", 0.0))))
+            dsp_patches.append((len(dsp_fms) - 1, len(mods), 0, 0, round(d.get("gain", 0.8) * 256), 3))
             return len(dsp_patches)
         assert d["kind"] == "modal"
         first = len(dsp_modes)
@@ -229,6 +246,9 @@ def main():
     out.append("#define DSP_IDX(n) (n)")
     out.append("#define DSP_MODE_TABLE { " + (", ".join(f"{{ {r:.6f}f, {g}, {rr} }}" for r, g, rr in dsp_modes) or "{ 0 }") + " }")
     out.append("#define DSP_OSC_TABLE { " + (", ".join(f"{{ {w}, {l}, {o} }}" for w, l, o in dsp_oscs) or "{ 0 }") + " }")
+    out.append("#define DSP_FM_TABLE { " + (", ".join(
+        f"{{ {rc}, {{ {rm[0]}, {rm[1]} }}, {{ {pk[0]}, {pk[1]} }}, {{ {su[0]}, {su[1]} }}, {{ {r[0]}, {r[1]} }}, {fb} }}"
+        for rc, rm, pk, su, r, fb in dsp_fms) or "{ 0 }") + " }")
     out.append("#define DSP_PATCH_TABLE { " + (", ".join(f"{{ {a}, {b}, {c}, {d}, {e}, {k} }}" for a, b, c, d, e, k in dsp_patches) or "{ 0 }") + " }")
     out.append("#else")
     out.append("#define DSP_IDX(n) 0")

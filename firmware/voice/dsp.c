@@ -41,6 +41,7 @@ typedef struct {
 static const dsp_mode_t modes[] = DSP_MODE_TABLE;
 static const dsp_osc_t osc_tab[] = DSP_OSC_TABLE;
 static const dsp_patch_t patches[] = DSP_PATCH_TABLE;
+static const dsp_fm_t fm_tab[] = DSP_FM_TABLE;
 static const dsp_patch_t *cur;                      /* 0 while a patch is being set up: the renderer is silent */
 static voice_t voices[MAXV];
 /* the mallet pulse, Q16, unit sum (Q20 overflowed 16 bit below 32 samples). [2026-10-20] In hw_scratch after the DAC
@@ -102,6 +103,7 @@ static inline int32_t mulh(int32_t a, int32_t b) { return (int32_t)(((int64_t)a 
 static inline uint32_t mulhu(uint32_t a, uint32_t b) { return (uint32_t)(((uint64_t)a * b) >> 32); }
 static void osc_init(const dsp_patch_t *p);
 static void mallet_init(const dsp_patch_t *p);
+static void fm_init(const dsp_patch_t *p);
 
 /* ------------------------------------------------------------------ voice state queue (dsp.h) */
 #define DSP_CYC (2 * DSP_ARR)                       /* HCLK cycles per carrier period */
@@ -117,6 +119,7 @@ static uint32_t clk_scale = 1u << 16;               /* pitch lock, Q16 */
 static uint16_t q_pitch;                            /* the last queued state: an unchanged one is not queued again */
 static uint8_t q_flags = 0xFF;                      /* (saves the renderer three osc_rate per tick); 0xFF: none */
 static void vs_apply(const vstate_t *v);
+static void fm_apply(const vstate_t *v);
 
 /* Fixed point for the strike and the mallet table: they run in the control tick (soft float took ~60 k cycles for
    the kettle's 17 modes, longer than a DAC buffer half), and the divisions are reciprocals (-Os would call the
@@ -166,6 +169,8 @@ void dsp_select(int p)
 		osc_init(np);
 	else if (np->kind == DSP_MODAL)
 		mallet_init(np);                            /* (DSP_NOISE: nothing to set up) */
+	else if (np->kind == DSP_FM)
+		fm_init(np);
 	__asm volatile("" ::: "memory");
 	cur = np;
 }
@@ -198,8 +203,15 @@ static void mallet_init(const dsp_patch_t *p)
 	}
 }
 
+static uint8_t fm_pvel;                              /* fm: velocity of a staged strike */
+
 void dsp_strike(uint8_t note, uint8_t vel)
 {
+	if (cur && cur->kind == DSP_FM) {               /* [2026-12-06] fm: the index envelopes restart with the state */
+		fm_pvel = vel;
+		st_flags |= VS_STRIKE0;
+		return;
+	}
 	if (!cur || cur->kind != DSP_MODAL)
 		return;
 	voice_t *v = 0;
@@ -433,6 +445,10 @@ static void vs_apply(const vstate_t *v)
 	}
 	if (cur->kind == DSP_NOISE)                     /* [2026-11-29] free-running: the VCA (and its release) shapes it */
 		return;
+	if (cur->kind == DSP_FM) {
+		fm_apply(v);
+		return;
+	}
 	for (int i = 0; i < MAXV; i++) {
 		if (!(v->flags & (VS_STRIKE0 << i)))
 			continue;
@@ -726,6 +742,98 @@ __attribute__((noinline, section(".srodata"), optimize("O2"))) static void noise
 	sd2 = f2;
 }
 
+/* ------------------------------------------------------------------ [2026-12-06] FM (kind DSP_FM)
+   Phase modulation at 46.875 kHz (DSP_FM_UPS = 4 carrier periods per sample, linearly interpolated, as the modal
+   output at 12): out = sin(pc + I1 sin(pm1 + fb y1) + I2 sin(pm2)), phases 2^32 per cycle, indices in cycles Q16, so
+   a Q15 sine times an index is the phase offset in 2^-31 cycles (one shift: Q32; uint32 products wrap modulo a
+   cycle, as phases do). Sine: fm_sin (1024 + 1 points, Q15, tables.h), linearly interpolated. Each index decays
+   from its strike value isus + (ipk - isus) vel / 255 to isus (one multiply per sample). Free-running from the first
+   strike after the select: the VCA (and its release) gives the note, as with noise. Runs from flash (RAM is short):
+   about 60 cycles per carrier period. */
+static uint32_t fm_pc, fm_pm[2], fm_ic, fm_im[2];
+static int32_t fm_idx[2], fm_y1;
+static uint8_t fm_on, fm_n;
+static const dsp_fm_t *fm_p;
+
+static void fm_init(const dsp_patch_t *p)
+{
+	fm_p = &fm_tab[p->first];
+	fm_n = p->n_modes < 2 ? p->n_modes : 2;
+	fm_pc = fm_pm[0] = fm_pm[1] = 0;
+	fm_ic = fm_im[0] = fm_im[1] = 0;
+	fm_idx[0] = fm_idx[1] = fm_y1 = 0;
+	fm_on = 0;
+	sd1 = sd2 = 128;
+	c_prev = 16384;
+}
+
+static void fm_apply(const vstate_t *v)
+{
+	osc_t t;
+	osc_rate((int32_t)v->pitch, &t);                /* phase step at 187.5 kHz, pitch-locked */
+	uint32_t base = t.inc * DSP_FM_UPS;             /* at 46.875 kHz (< 2^32 below 23 kHz) */
+	fm_ic = (uint32_t)(((uint64_t)base * fm_p->rc) >> 12);
+	for (int k = 0; k < fm_n; k++)
+		fm_im[k] = (uint32_t)(((uint64_t)base * fm_p->rm[k]) >> 12);
+	if (v->flags & VS_STRIKE0) {
+		for (int k = 0; k < fm_n; k++)
+			fm_idx[k] = fm_p->isus[k] + (int32_t)(((int64_t)(fm_p->ipk[k] - fm_p->isus[k]) * fm_pvel) / 255);
+		fm_on = 1;
+	}
+	if (v->flags & VS_PHASE)
+		fm_pc = fm_pm[0] = fm_pm[1] = 0;
+}
+
+static inline int32_t fm_sine(uint32_t ph)         /* Q15 */
+{
+	uint32_t i = ph >> 22, f = (ph >> 6) & 0xFFFF;
+	int32_t a = fm_sin[i], b = fm_sin[i + 1];
+	return a + (((b - a) * (int32_t)f) >> 16);
+}
+
+static void fm_fill(uint8_t *dst, int ns)
+{
+	int32_t e1 = sd1, e2 = sd2, g = cur->gain;
+	for (int s = 0; s < ns; s++) {
+		int32_t c = 16384;
+		if (fm_on) {
+			uint32_t mod = 0;
+			for (int k = 0; k < fm_n; k++) {
+				fm_pm[k] += fm_im[k];
+				uint32_t ph = fm_pm[k];
+				if (k == 0 && fm_p->fb)
+					ph += ((uint32_t)fm_y1 * (uint32_t)fm_p->fb) << 1;
+				int32_t y = fm_sine(ph);
+				if (k == 0)
+					fm_y1 = y;
+				mod += ((uint32_t)y * (uint32_t)fm_idx[k]) << 1;
+				fm_idx[k] = fm_p->isus[k] + (mulh(fm_idx[k] - fm_p->isus[k], fm_p->r[k]) << 2);
+			}
+			fm_pc += fm_ic;
+			c += (fm_sine(fm_pc + mod) * g) >> 9;   /* Q15 x gain Q8 -> +-16384 x gain (1/256 code) */
+			if (c < 0) c = 0;
+			if (c > 32768) c = 32768;
+		}
+		int32_t step = (c - c_prev) >> 2, v = c_prev;
+		_Static_assert(DSP_FM_UPS == 4, "the interpolation step is a shift");
+#if DAC_DUAL
+		for (int u = 0; u < DSP_FM_UPS; u++) {
+			v = (u == DSP_FM_UPS - 1) ? c : v + step;
+			dst = dac_out(dst, v, &e1, &e2);
+		}
+#else
+		dst[0] = sdm_step(v + step, &e1, &e2);
+		dst[1] = sdm_step(v + 2 * step, &e2, &e1);
+		dst[2] = sdm_step(v + 3 * step, &e1, &e2);
+		dst[3] = sdm_step(c, &e2, &e1);
+		dst += 4;
+#endif
+		c_prev = c;
+	}
+	sd1 = e1;
+	sd2 = e2;
+}
+
 /* ------------------------------------------------------------------ dispatch */
 int dsp_kind(void) { return cur ? cur->kind : -1; }
 
@@ -747,6 +855,8 @@ static void fill_seg(uint8_t *dst, int n)
 		osc_fill(dst, n);
 	} else if (cur && cur->kind == DSP_NOISE) {
 		noise_fill(dst, n);
+	} else if (cur && cur->kind == DSP_FM) {
+		fm_fill(dst, n / DSP_FM_UPS);
 	} else if (cur) {
 		modal_fill(dst, n / DSP_UPS);
 	} else {                                        /* no patch (being set up): mid-scale */
@@ -768,6 +878,8 @@ void dsp_fill(uint8_t *dst, int n, uint32_t t)
 				int k = (d + DSP_CYC - 1) / DSP_CYC;         /* the first period at or after v->t */
 				if (cur && cur->kind == DSP_MODAL)
 					k = (k + DSP_UPS / 2) / DSP_UPS * DSP_UPS;
+				else if (cur && cur->kind == DSP_FM)
+					k = (k + DSP_FM_UPS / 2) / DSP_FM_UPS * DSP_FM_UPS;
 				if (k > 0) {
 					if (k < m)
 						m = k;

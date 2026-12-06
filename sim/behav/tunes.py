@@ -130,6 +130,53 @@ PRESETS["song_dac"] = dict(saw=0.0, cutoff=450.0, env_amt=2.2, res=0.15, keytrac
 PRESETS["harp_dac"] = dict(saw=0.0, cutoff=200.0, env_amt=3.0, res=0.1, keytrack=0.9, vol=0.95, vel_sens=0.9,
                            fenv=("adsr", 0.002, 0.4, 0.1, 0.8), aenv=("adsr", 0.002, 2.5, 0.05, 1.8),
                            dsp=dict(kind="osc", pw=0.5, osc=[("pulse", 0.5, 0.0), ("saw", 0.4, 0.07)]))
+# [2026-12-06] showcase voices (tools/showcase_events.py), programs 31-34:
+# bell: a church bell on the modal bank (the strike note = the prime): hum 0.5, prime, minor-third tierce 1.19, quint,
+# nominal 2.0 (split 0.5 %: the beat of a real bell), upper partials; a 0.5 ms (hard) clapper; long ring.
+PRESETS["bell_dac"] = dict(saw=0.0, cutoff=6000.0, keytrack=0.0, env_amt=0.0, res=0.0, vol=0.9, vel_sens=0.7,
+                           fenv=("adsr", 0.001, 0.1, 1.0, 0.1), aenv=("adsr", 0.001, 4.0, 1.0, 3.0),
+                           dsp=dict(kind="modal", mallet_ms=0.5, voices=2, gain=0.35,
+                                    modes=[(0.5, -8, 2.5), (1.0, 0, 1.8), (1.19, -5, 1.4), (1.5, -12, 0.9),
+                                           (2.0, -3, 1.2), (2.01, -9, 1.2), (2.52, -12, 0.6), (2.67, -14, 0.5),
+                                           (3.0, -16, 0.4), (4.0, -20, 0.3), (5.4, -24, 0.2)]))
+# kick: a low membrane (the note = its fundamental) with fast-decaying overtones, a 0.6 ms beater for the click
+PRESETS["kick_dac"] = dict(saw=0.0, cutoff=4000.0, keytrack=0.0, env_amt=0.0, res=0.0, vol=1.0, vel_sens=0.5,
+                           fenv=("adsr", 0.001, 0.1, 1.0, 0.1), aenv=("adsr", 0.001, 2.0, 1.0, 0.4),
+                           dsp=dict(kind="modal", mallet_ms=0.6, voices=2, gain=0.6,
+                                    modes=[(1.0, 0, 0.22), (1.59, -10, 0.07), (2.14, -14, 0.04), (2.65, -18, 0.03),
+                                           (3.16, -20, 0.02), (8.0, -22, 0.01), (11.3, -24, 0.008)]))
+# kit: DAC noise through the analog filter, the cutoff following the note one octave per octave (2 kHz at C4): a low
+# note is a snare, a high one a hi-hat; the gate sets the length (a 30 ms release after a short gate: closed hat)
+PRESETS["kit_dac"] = dict(saw=0.0, cutoff=2000.0, keytrack=1.0, env_amt=1.0, res=0.35, vol=0.9, vel_sens=0.8,
+                          fenv=("adsr", 0.001, 0.05, 0.0, 0.05), aenv=("adsr", 0.001, 0.15, 0.0, 0.03),
+                          dsp=dict(kind="noise", level=0.9))
+# stack: three saws, 12 cents apart (the detune of a string section), the filter opening over 0.4 s
+PRESETS["stack_dac"] = dict(saw=0.0, cutoff=400.0, env_amt=2.5, res=0.2, keytrack=0.6, vol=0.85, vel_sens=0.5,
+                            lfo_rate=0.3, lfo_pitch=3.0,
+                            fenv=("adsr", 0.4, 2.0, 0.5, 1.2), aenv=("adsr", 0.02, 1.0, 0.9, 1.2),
+                            dsp=dict(kind="osc", pw=0.5, osc=[("saw", 0.33, 0.0), ("saw", 0.32, 0.12),
+                                                              ("saw", 0.32, -0.12)]))
+# [2026-12-06] FM on the DAC (dsp.c DSP_FM, programs 35-38): a sine carrier phase-modulated by up to two sines, mods =
+# (frequency ratio, index at full velocity, sustained index, decay s), indices in radians; fb: the first modulator's
+# feedback (cycles). Velocity scales the peak indices (vel_sens), so harder notes are brighter. The analog filter is
+# mostly left open: the timbre comes from the index envelopes.
+# electric piano (DX style): the body (ratio 1) fades over 1.2 s, the tine (ratio 14) is a 80 ms tick
+PRESETS["fm_ep"] = dict(saw=0.0, cutoff=9000.0, env_amt=0.0, res=0.0, keytrack=0.0, vol=0.9, vel_sens=0.9,
+                        fenv=("adsr", 0.001, 0.1, 1.0, 0.1), aenv=("adsr", 0.002, 3.5, 0.2, 0.8),
+                        dsp=dict(kind="fm", carrier=1.0, gain=0.8, mods=[(1.0, 2.2, 0.3, 1.2), (14.0, 1.2, 0.0, 0.08)]))
+# bell: ratio 3.5 (inharmonic partials), the brightness rings down over 2 s
+PRESETS["fm_bell"] = dict(saw=0.0, cutoff=9000.0, env_amt=0.0, res=0.0, keytrack=0.0, vol=0.85, vel_sens=0.7,
+                          fenv=("adsr", 0.001, 0.1, 1.0, 0.1), aenv=("adsr", 0.001, 4.0, 0.3, 3.0),
+                          dsp=dict(kind="fm", carrier=1.0, gain=0.8, mods=[(3.5, 4.0, 0.6, 2.0)]))
+# bass: ratio 1 with feedback (a saw-like edge), the index snapping down in 0.25 s, the analog filter adds a pluck
+PRESETS["fm_bass"] = dict(saw=0.0, cutoff=900.0, env_amt=2.0, res=0.2, keytrack=0.5, vol=0.95, vel_sens=0.7,
+                          fenv=("adsr", 0.002, 0.25, 0.3, 0.1), aenv=("adsr", 0.002, 0.6, 0.7, 0.1),
+                          dsp=dict(kind="fm", carrier=1.0, gain=0.85, fb=0.12, mods=[(1.0, 3.5, 0.8, 0.25)]))
+# gong: two inharmonic modulators (1.414, 2.76), a long metallic decay
+PRESETS["fm_gong"] = dict(saw=0.0, cutoff=9000.0, env_amt=0.0, res=0.0, keytrack=0.0, vol=0.9, vel_sens=0.6,
+                          fenv=("adsr", 0.001, 0.1, 1.0, 0.1), aenv=("adsr", 0.003, 4.0, 0.4, 4.0),
+                          dsp=dict(kind="fm", carrier=1.0, gain=0.75,
+                                   mods=[(1.414, 6.0, 1.5, 3.0), (2.76, 3.0, 0.4, 1.5)]))
 
 def _transpose(steps, d):
     return [(n + d if n else 0, ln, fl) for n, ln, fl in steps]

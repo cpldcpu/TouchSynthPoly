@@ -75,8 +75,10 @@ static void voice_trigger(int32_t p, uint8_t flags)
 	fenv.stage = 1;
 	aenv.stage = 1;
 #if defined(CH32V006)
-	if (patch.dsp)                                  /* digital voice: strike the modal bank */
-		dsp_strike((p + 128) >> 8, (flags & STEP_ACCENT) ? patch.acc_vol : patch.vol);
+	if (patch.dsp)                                  /* digital voice: strike the modal bank; [2026-12-06] fm: restart
+	                                                   the index envelopes, their peaks scaled by the velocity */
+		dsp_strike((p + 128) >> 8, dsp_kind() == DSP_FM ? (vel_amt > 255 ? 255 : vel_amt)
+		                                                : (flags & STEP_ACCENT) ? patch.acc_vol : patch.vol);
 #endif
 }
 
