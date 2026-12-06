@@ -188,7 +188,9 @@ into the Toccata, as `01_TouchSynth/tools/suite.py` had mixed it from board 1's 
 
 ### +5V at a card (2026-12-06)
 
-Backplane on USB-C power, scope CH1 (10:1, AC, 20 MHz limit) on the +5V / GND pins of the card in slot 2; one 50 Mpts capture over
+Backplane on USB-C power, scope CH1 (10:1, AC, 20 MHz limit) on pins 1 / 3 of the card's J2 in slot 2 (silkscreen
+"5V", but that is +5V_PRG, the programmer's input on the anode of the B5819W, held up only by the diode's reverse
+leakage; see the lab-supply measurement below, taken on the real +5V at the card connector); one 50 Mpts capture over
 20 ms, read as the scope's raw samples and analysed offline (`tools/bp_rail_raw.py TAG [--hold SEC]`, with
 `tools/bp_hold.py` holding a Cmaj9 on all eight cards):
 
@@ -201,12 +203,17 @@ No line stands out in the audio band (all below 0.3 mV, none at SYNC's 1 kHz or 
 carrier: the audio-band figure is the measurement floor. The full-band rms and the peaks are HF pick-up of the probe's
 ground lead.
 
-The same on the 5 V lab supply instead of USB-C (repeated with 20 ms and 200 ms captures):
+The same on the 5 V lab supply instead of USB-C, with the probe moved to the real +5V at the card connector of
+slot 2 (DC at 0.1 V/div; ripple repeated with 20 ms and 200 ms captures):
 
 | Load | Supply current | DC at the card | rms 10 Hz–20 kHz | rms full band | pp |
 |---|---|---|---|---|---|
-| idle, 8 cards | 98–102 mA | 4.733 V | 0.53–0.56 mV | 4.7 mV | 40 mV |
-| 8 voices (moog_open) | 110–112 mA | 4.712 V | 0.54–0.60 mV | 5.0 mV | 62 mV |
+| idle, 8 cards | 98–103 mA | 4.736 V | 0.51–0.56 mV | 2.9–3.5 mV | 36 mV |
+| 8 voices (moog_open) | 110–112 mA | 4.710 V | 0.58–0.59 mV | 4.7–4.8 mV | 77 mV |
+
+On +5V_PRG (J2) the same supply gave 4.733 / 4.712 V and 0.53–0.60 mV rms: at 5.0 V that pin follows the rail
+closely, so the USB-C figures above are most likely right as well. It does not follow every change, though: with
+the supply at 5.10 V it rose by only 14 mV. Measure the supply on the connector, not on J2.
 
 - **Current** (Korad KA3005D at 5.00 V, constant voltage; read by eye and on the camera): 98–102 mA idle with eight
   cards (about 11 mA per card on top of the backplane's 10 mA, as with one and two cards), 110–112 mA with all eight
@@ -214,9 +221,10 @@ The same on the 5 V lab supply instead of USB-C (repeated with 20 ms and 200 ms 
 - **Ripple:** the same as on USB-C. The largest lines in the audio band are 0.1–0.2 mV: at idle a series at 0.73 /
   1.46 / 2.2 / 2.93 kHz, under load lines at 1 / 2 / 3 kHz (the cards' control tick). None of them shows up
   at a card's output (crosstalk below).
-- **DC:** the card sees 4.733 V with the supply at 5.00 V (4.936 V on USB-C): about 0.27 V lost at 0.1 A, roughly
-  2.6 Ω in the supply path, mostly the bench leads and their clips. Under load 22 mV more. The cards' analog core runs
-  from this 5 V, so the bench leads should be shorter and thicker, or the supply set to give 5.0 V at the board.
+- **DC:** the card sees 4.736 V with the supply at 5.00 V: about 0.26 V lost at 0.1 A, roughly 2.6 Ω between the
+  supply and the card (bench leads, clips, the backplane's input path), 26 mV more under load. The absolute figure
+  carries the 10:1 probe's ratio tolerance (about ±1 %, ±50 mV); not yet cross-checked with a multimeter or by
+  measuring the supply's terminals with the same probe. The cards' analog core runs from this 5 V.
 
 ### Crosstalk into a card (2026-12-06)
 

@@ -83,19 +83,20 @@ recordings in \file{docs/audio/backplane}).
     empty slots until the slot refresh came round. Now an enumerated card's slot records are cleared (bus.md~6);
     checked with a restart between two roll calls.
 \end{itemize}
-\paragraph{+5V at a card (2026-12-06).} The backplane is powered from USB-C. With the scope on the +5V pin of the card in
-slot~2 (10:1 probe, AC, \SI{20}{MHz} limit, one 50\,Mpts capture over \SI{20}{ms} read as raw samples,
+\paragraph{+5V at a card (2026-12-06).} The backplane is powered from USB-C. With the scope on the card's J2 in slot~2 (its
+``5V'' pin is the programmer's input behind the B5819W; at \SI{5}{V} it followed the real rail within \SI{3}{mV}; 10:1 probe, AC, \SI{20}{MHz} limit, one 50\,Mpts capture over \SI{20}{ms} read as raw samples,
 \file{tools/bp\_rail\_raw.py}), the rail carries \SI{0.66}{mV} rms in the audio band at idle and \SI{0.64}{mV} with all
 eight cards holding a chord (moog\_open); no line stands out, neither SYNC's \SI{1}{kHz} nor the
 \SI{187.5}{kHz} carrier, so this is the measurement's floor. The DC level is \SI{4.936}{V} and drops by \SI{7}{mV} under
 the chord.
 
 On the lab supply (Korad KA3005D, \SI{5.00}{V}) the board draws 98--\SI{102}{mA} idle with eight cards (about
-\SI{11}{mA} per card on top of the backplane's \SI{10}{mA}) and 110--\SI{112}{mA} with all eight voices playing, far below a USB port's \SI{500}{mA}. The
-ripple is the same as on USB-C (0.53--\SI{0.60}{mV} rms in the audio band); its largest lines, 0.1--\SI{0.2}{mV}, are a
-series at \SI{0.73}{kHz} and its harmonics at idle and the cards' \SI{1}{kHz} tick and its harmonics under load. The
-card sees \SI{4.733}{V}, \SI{22}{mV} less under load: about \SI{0.27}{V} are lost at \SI{0.1}{A}, roughly
-\SI{2.6}{\ohm} in the supply path, mostly the bench leads.
+\SI{11}{mA} per card on top of the backplane's \SI{10}{mA}) and 110--\SI{112}{mA} with all eight voices playing, far below a USB port's \SI{500}{mA}. On the real +5V at the
+card connector the ripple is the same as on USB-C (0.51--\SI{0.59}{mV} rms in the audio band); its largest lines,
+0.1--\SI{0.3}{mV}, are a series at \SI{0.73}{kHz} and its harmonics and, under load, the cards' \SI{1}{kHz} tick and its
+harmonics. The card sees \SI{4.736}{V}, \SI{26}{mV} less under load: about \SI{0.26}{V} are lost at \SI{0.1}{A},
+roughly \SI{2.6}{\ohm} between the supply and the card (to be cross-checked: the probe's ratio tolerance alone is about
+$\pm$\SI{50}{mV}).
 
 \paragraph{Crosstalk.} The scope on the L output of the card in slot~2 (\file{tools/bp\_xtalk.py}, 10\,s single
 shots, lead\_dac, pan centre): alone, the card's E3 gives \SI{41}{mV} rms within $\pm$\SI{3}{Hz} of its fundamental. With
