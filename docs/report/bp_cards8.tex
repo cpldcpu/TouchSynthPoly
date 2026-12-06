@@ -90,11 +90,17 @@ eight cards holding a chord (moog\_open); no line stands out, neither SYNC's \SI
 \SI{187.5}{kHz} carrier, so this is the measurement's floor. The DC level is \SI{4.936}{V} and drops by \SI{7}{mV} under
 the chord.
 
+On the \SI{5}{V} lab supply the board draws \SI{98}{mA} idle with eight cards (about \SI{11}{mA} per card on top of the
+backplane's \SI{10}{mA}) and \SI{110}{mA} with all eight voices playing, far below a USB port's \SI{500}{mA}. The
+ripple is the same as on USB-C (0.53--\SI{0.60}{mV} rms in the audio band); its largest lines, 0.1--\SI{0.2}{mV}, are a
+series at \SI{0.73}{kHz} and its harmonics at idle and the cards' \SI{1}{kHz} tick and its harmonics under load. The
+card sees \SI{4.733}{V}, \SI{22}{mV} less under load: about \SI{1.8}{\ohm} in the supply path.
+
 \paragraph{Crosstalk.} The scope on the L output of the card in slot~2 (\file{tools/bp\_xtalk.py}, 10\,s single
 shots, lead\_dac, pan centre): alone, the card's E3 gives \SI{41}{mV} rms within $\pm$\SI{3}{Hz} of its fundamental. With
 the card silent and the seven others playing notes of distinct, non-harmonic pitch, the band around each of their
 fundamentals stays at the level it has when nothing plays (14--\SI{22}{\micro V} against 14--\SI{16}{\micro V}), and
 the output's noise (\SI{0.50}{mV} rms, 20\,Hz--\SI{20}{kHz}) does not change. Crosstalk from any card is below about
-$-68$\,dB relative to the card's own note, the limit of this measurement.
+$-68$\,dB relative to the card's own note, the limit of this measurement. The same on the lab supply.
 
-Open for stage V4: the supply current at full load, voice stealing, the USB host port.
+Open for stage V4: voice stealing, the USB host port.

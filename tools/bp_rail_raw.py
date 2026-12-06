@@ -36,6 +36,9 @@ def check(cmd):                                            # this firmware answe
     else:
         _check(cmd)
 s.check = check
+for c in (":CHAN1:COUP AC", f":CHAN1:SCAL {a.scale}", ":CHAN1:OFFS 0", ":RUN"):
+    s.write(c)
+time.sleep(8)                                              # AC coupling settles after a DC measurement
 rate, raw, pre = s.record(a.sec, ch="CHAN1", scale=a.scale, raw=True)
 yinc, yorg, yref = float(pre[7]), float(pre[8]), float(pre[9])
 v = (raw.astype(np.float64) - yorg - yref) * yinc

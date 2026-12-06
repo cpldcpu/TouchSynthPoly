@@ -199,7 +199,22 @@ Backplane on USB-C power, scope CH1 (10:1, AC, 20 MHz limit) on the +5V / GND pi
 
 No line stands out in the audio band (all below 0.3 mV, none at SYNC's 1 kHz or its harmonics), nor at the 187.5 kHz
 carrier: the audio-band figure is the measurement floor. The full-band rms and the peaks are HF pick-up of the probe's
-ground lead. Open for V4: the supply current at full load, crosstalk, voice stealing.
+ground lead.
+
+The same on the 5 V lab supply instead of USB-C (repeated with 20 ms and 200 ms captures):
+
+| Load | Supply current | DC at the card | rms 10 Hz–20 kHz | rms full band | pp |
+|---|---|---|---|---|---|
+| idle, 8 cards | 98 mA | 4.733 V | 0.53–0.56 mV | 4.7 mV | 40 mV |
+| 8 voices (moog_open) | 110 mA | 4.712 V | 0.54–0.60 mV | 5.0 mV | 62 mV |
+
+- **Current:** 98 mA idle with eight cards (about 11 mA per card on top of the backplane's 10 mA, as with one and two
+  cards), 110 mA with all eight voices playing (about 1.5 mA per voice). Far below a USB port's 500 mA.
+- **Ripple:** the same as on USB-C. The largest lines in the audio band are 0.1–0.2 mV: at idle a series at 0.73 /
+  1.46 / 2.2 / 2.93 kHz, under load lines at 1 / 2 / 3 kHz (the cards' control tick). None of them shows up
+  at a card's output (crosstalk below).
+- **DC:** the card sees 4.733 V on the lab supply against 4.936 V on USB-C, and loses 22 mV for 12 mA more, about
+  1.8 Ω in the supply path (leads, connector, backplane).
 
 ### Crosstalk into a card (2026-12-06)
 
@@ -223,3 +238,6 @@ No line rises above the floor: the crosstalk from any card into slot 2's output 
 the card's own note (the scope's 8-bit floor; the output's total noise, 0.50 mV rms in 20 Hz–20 kHz, is the same with
 and without the seven cards playing). A narrower window does not help with lead_dac: its vibrato spreads each note
 over many 0.1 Hz bins. The bus stayed clean (no CRC or framing errors).
+
+Repeated on the 5 V lab supply: the same result, every band at 14–18 µV against a floor of 15–18 µV (−67 to −69 dB).
+Open for V4: voice stealing, the USB host port.
