@@ -157,8 +157,10 @@ Item & State & To do \\
 \midrule
 USB host port & host power switch checked (\texttt{host 1}: no fault, LED on) & enumerate a USB-MIDI keyboard on
   the host firmware (\texttt{make USBH=1}), play the cards from it \\
-SPI NOR flash (U7) & footprint only, not fitted & fit a W25Q128JV, read the JEDEC ID, erase / program / read
-  back; then store pieces in it and play them without a PC \\
+Pieces in the SPI flash & U7 fitted (BY25D16, \SI{2}{MB}) and tested: on 2026-12-06 with eight cards in, JEDEC
+  68~40~15, all \SI{2}{MB} blank (read in \SI{1.19}{s}), \texttt{ftest} PASS (4\,KB erase \SI{35.6}{ms}, page
+  program \SI{0.51}{ms}, no read errors at 9 and \SI{36}{MHz}) & a storage format for pieces, writing them over USB,
+  and playback from the flash without a PC \\
 5\,V power path & runs from USB-C and the lab supply; \SI{4.98}{V} at a card, 98--\SI{112}{mA} & inrush current
   (scope on a shunt); polyfuse, TVS and power jumper \\
 J6 (USART1) & not fitted & fit it; the USB suite's last CDC check (``USART1 still answers'') \\

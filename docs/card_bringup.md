@@ -304,7 +304,7 @@ spectrum, each note's fundamental (±1.5 %) against its level with all eight hel
 | Item | State | To do |
 |---|---|---|
 | USB host port | host power switch checked | enumerate a USB-MIDI keyboard (`make USBH=1`), play the cards from it |
-| SPI NOR flash (U7) | not fitted | fit a W25Q128JV; JEDEC ID, erase / program / read back; then pieces in flash, playback without a PC |
+| Pieces in the SPI flash | U7 fitted (BY25D16, 2 MB); retested 2026-12-06 with eight cards in: JEDEC 68 40 15, 2 MB blank (1.19 s), `ftest` PASS (erase 35.6 ms, page 0.51 ms, 0 errors at 9 / 36 MHz) | a storage format, writing pieces over USB, playback without a PC |
 | 5 V power path | runs on USB-C and the lab supply | inrush; polyfuse, TVS, power jumper |
 | J6 (USART1) | not fitted | fit; the USB suite's "USART1 still answers" |
 | End-to-end latency | USB-MIDI → execution frame 1.02–1.98 ms | USB-MIDI → audio edge on the scope |
