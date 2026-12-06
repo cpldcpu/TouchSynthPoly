@@ -205,16 +205,18 @@ The same on the 5 V lab supply instead of USB-C (repeated with 20 ms and 200 ms 
 
 | Load | Supply current | DC at the card | rms 10 Hz–20 kHz | rms full band | pp |
 |---|---|---|---|---|---|
-| idle, 8 cards | 98 mA | 4.733 V | 0.53–0.56 mV | 4.7 mV | 40 mV |
-| 8 voices (moog_open) | 110 mA | 4.712 V | 0.54–0.60 mV | 5.0 mV | 62 mV |
+| idle, 8 cards | 98–102 mA | 4.733 V | 0.53–0.56 mV | 4.7 mV | 40 mV |
+| 8 voices (moog_open) | 110–112 mA | 4.712 V | 0.54–0.60 mV | 5.0 mV | 62 mV |
 
-- **Current:** 98 mA idle with eight cards (about 11 mA per card on top of the backplane's 10 mA, as with one and two
-  cards), 110 mA with all eight voices playing (about 1.5 mA per voice). Far below a USB port's 500 mA.
+- **Current** (Korad KA3005D at 5.00 V, constant voltage; read by eye and on the camera): 98–102 mA idle with eight
+  cards (about 11 mA per card on top of the backplane's 10 mA, as with one and two cards), 110–112 mA with all eight
+  voices playing (about 1.5 mA per voice). Far below a USB port's 500 mA.
 - **Ripple:** the same as on USB-C. The largest lines in the audio band are 0.1–0.2 mV: at idle a series at 0.73 /
   1.46 / 2.2 / 2.93 kHz, under load lines at 1 / 2 / 3 kHz (the cards' control tick). None of them shows up
   at a card's output (crosstalk below).
-- **DC:** the card sees 4.733 V on the lab supply against 4.936 V on USB-C, and loses 22 mV for 12 mA more, about
-  1.8 Ω in the supply path (leads, connector, backplane).
+- **DC:** the card sees 4.733 V with the supply at 5.00 V (4.936 V on USB-C): about 0.27 V lost at 0.1 A, roughly
+  2.6 Ω in the supply path, mostly the bench leads and their clips. Under load 22 mV more. The cards' analog core runs
+  from this 5 V, so the bench leads should be shorter and thicker, or the supply set to give 5.0 V at the board.
 
 ### Crosstalk into a card (2026-12-06)
 

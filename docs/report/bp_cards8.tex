@@ -90,11 +90,12 @@ eight cards holding a chord (moog\_open); no line stands out, neither SYNC's \SI
 \SI{187.5}{kHz} carrier, so this is the measurement's floor. The DC level is \SI{4.936}{V} and drops by \SI{7}{mV} under
 the chord.
 
-On the \SI{5}{V} lab supply the board draws \SI{98}{mA} idle with eight cards (about \SI{11}{mA} per card on top of the
-backplane's \SI{10}{mA}) and \SI{110}{mA} with all eight voices playing, far below a USB port's \SI{500}{mA}. The
+On the lab supply (Korad KA3005D, \SI{5.00}{V}) the board draws 98--\SI{102}{mA} idle with eight cards (about
+\SI{11}{mA} per card on top of the backplane's \SI{10}{mA}) and 110--\SI{112}{mA} with all eight voices playing, far below a USB port's \SI{500}{mA}. The
 ripple is the same as on USB-C (0.53--\SI{0.60}{mV} rms in the audio band); its largest lines, 0.1--\SI{0.2}{mV}, are a
 series at \SI{0.73}{kHz} and its harmonics at idle and the cards' \SI{1}{kHz} tick and its harmonics under load. The
-card sees \SI{4.733}{V}, \SI{22}{mV} less under load: about \SI{1.8}{\ohm} in the supply path.
+card sees \SI{4.733}{V}, \SI{22}{mV} less under load: about \SI{0.27}{V} are lost at \SI{0.1}{A}, roughly
+\SI{2.6}{\ohm} in the supply path, mostly the bench leads.
 
 \paragraph{Crosstalk.} The scope on the L output of the card in slot~2 (\file{tools/bp\_xtalk.py}, 10\,s single
 shots, lead\_dac, pan centre): alone, the card's E3 gives \SI{41}{mV} rms within $\pm$\SI{3}{Hz} of its fundamental. With
