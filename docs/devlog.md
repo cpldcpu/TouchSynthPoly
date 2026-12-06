@@ -292,3 +292,108 @@ The rev 0.1 tree (report, S1–S7, KiCad project, tools for the report) is kept 
   the parts' slot masks and a Web Audio sound. The parameter table is now docs/params.json (tools/gen_params.py
   generates the app's copy). Tests: 5359 protocol and emulator checks in Node, an offline render of the sound in
   headless Edge.
+
+## 3. First hardware: voice card 1, calibration, the backplane (2026-11-28)
+
+The boards arrived: backplane rev 0.1 (V203 assembled, SPI flash hand-soldered) and the voice cards (MCU and
+headers hand-soldered).
+
+- **Voice card 1 alone** ([bringup_card1.md](bringup_card1.md)): at 5 V from a WCH-LinkE, played from the SWIO
+  console, line out on the scope. The CH32V006 answers, VREF at −1.3 %, the filter self-oscillates at 657 / 1643 /
+  4055 Hz for three cutoff codes (exponential), the VCA trim is linear (−1.91 mV per code, S13: −1.56), the DAC
+  carrier at the line out is below the floor (< −88 dB, target −70 dB). Two firmware bugs in the pan: PC5 was not
+  driven, and the first fix steered the wrong way; both fixed, the pan law then on target. Six test tunes against
+  the behavioural model: the same notes, sweeps and partials, the card 4.2–4.7 dB louder. The card firmware lost
+  the tunes and the DCO path (more stack).
+- **Loopback calibration** ([calibration.md](calibration.md), `firmware/voice/cal.c`): VCA trim, cutoff law,
+  resonance threshold and pan centre measured by the card itself through its loopback, stored in flash, reachable
+  over the bus (CALIBRATE / CAL_DATA); validated on card 1 against independent measurements
+  (`tools/cal_validate.py`).
+- **Backplane, part 1** ([bringup_backplane.md](bringup_backplane.md)), on the LinkE's 3.3 V only: the V203, the
+  crystal within −6 … +9 ppm of the lab PC's NTP time, the SPI flash (BY25D16, 2 MB), 31 nets free of shorts, the
+  mixer's DC point (`firmware/bp_test`).
+- **Backplane, part 2**, on 5 V: supply, host port, SYNC / CLK / BCAST at the slots, NRST through the 74HC595, the
+  USB device, one and two cards on the bus, audio through the mixer. The bench controller got a backplane build
+  (`make BP=1`): an SWIO bridge to any slot (cards are flashed through the backplane), slot-by-slot enumeration that
+  never lets two unaddressed cards out of reset.
+- **SYNC as a 2 µs pulse:** the 50 % square wave put 1 / 3 / 5 kHz into the left line out at −82 dBFS; as a short
+  pulse it is at the noise floor (bus.md 2; layout checks in `hw/coupling_*.py`).
+- **Card bring-up procedure** (`tools/card_bringup.py`): chip, flash, a pin open / short test of the hand-soldered
+  MCU against each pin's load (console `pins`, `firmware/voice/pintest.c`), loopback, self-oscillation, pan,
+  calibration, bus. It found card 2's open pin 20 on its first run.
+
+## 4. Eight cards on the backplane (2026-11-29)
+
+- **Cards 3–8** through the procedure ([card_bringup.md](card_bringup.md)): four passed at once; cards 5 and 7 had
+  an open TSSOP-20 corner pin (like card 2), and card 7 a solder bridge after the rework. All eight pass, all eight
+  on the bus at once, synced, no errors.
+- **Enumeration window 420 → 1000 ms:** a card that needs 2–4 clock-trim rounds only listens 300–500 ms after reset
+  and missed the ASSIGN window.
+- **Eight voices** (`tools/bp_8voice.py`): a roll call (the eight cards within 0.8 dB), four eight-note chords
+  through the poly allocation, an arpeggio; the bus clean.
+- **Pieces live:** `tools/bp_play.py` plays an event file through the CDC port while it records the line out. The
+  Toccata BWV 565 with one card per track (124 s, no late sends), then the Space Toccata suite in one take: board 1
+  had needed one take per part.
+- **Noise voice on the card:** the card has no noise pin, so the DAC renderer gained `DSP_NOISE` (xorshift32 per
+  carrier period) for the suite's wind; presets wind_dac and strings_dac.
+- **Bug: patch slots after a card restart.** A re-enumerated card's slot tables were not cleared in the controller,
+  so program changes could select empty slots (the first suite take was up to 10 dB quieter). Fixed.
+
+## 5. Supply, crosstalk, voice stealing (2026-12-06)
+
+- **Docs:** the report gained "Eight cards on the backplane"; stage V2 (first card) done, V3 / V4 updated; a photo
+  of the backplane with eight cards.
+- **+5V:** ripple at a card's connector, idle and with eight voices (raw scope samples, `tools/bp_rail_raw.py`); on
+  USB-C 4.98 V at the card with a 10 mV load drop. On the lab supply 98 mA idle, 110 mA with eight voices, but
+  0.27 V lost in the bench leads. J2's "5V" on the card is +5V_PRG behind the B5819W, not the rail.
+- **Crosstalk** (`tools/bp_xtalk.py`): seven cards playing non-harmonic notes, the eighth silent: nothing above the
+  scope's floor, below −68 dB; the same on the lab supply.
+- **Voice allocation and stealing** (`tools/bp_steal.py`, read from the line-out spectrum): released voices are
+  reused first, a ninth note steals the oldest, the stolen note's NOTE_OFF changes nothing; all steps pass.
+
+## 6. Sound engine and pieces on eight cards (2026-12-06)
+
+- **Bug: poly part after parts mode.** The poly part shares slot table 0 with part 1, so after a switch the
+  controller believed a preset was on all cards that only card 1 had; 'V' now forgets the slot contents.
+- **Tools:** `smf.py` (MIDI file reader), `bp_tune.py` (every card within 1 cent), `bp_flash_all.py` (card
+  firmware into all eight slots in about 70 s).
+- **Clair de lune** (Mutopia's public-domain edition, `tools/clair_events.py`): first on the poly part (pad_dac);
+  then velocity sensitivity on the cards (`vel_sens`: level and filter-envelope depth) and a performance layer
+  (dynamics by section, voicing, rubato, rolled chords) on ep_dac; finally one sound per role (melody, right hand,
+  left hand) in parts mode.
+- **FM on the card** (`DSP_FM`: carrier and two modulators with index envelopes and feedback, 46.875 kHz), modal
+  bells and drums, and a showcase piece of all voice kinds with a break on the analog filter alone.
+- **70s / 80s voices** (string machine, theremin-like lead, sequencer, square bass, pulse lead) and an original
+  synth-pop piece in that manner.
+- **Paraphonic chords:** CC 102–107 retune the three oscillators of a card at runtime; CC 108 bend range; CC 68
+  legato in parts mode.
+- **Tracker modules:** `xm2mod.py` (XM loader), `tracker_arrange.py` (a module and an arrangement → events, one
+  card per role: drums, mono lines, paraphonic pads, echo), `tracker_render.py` (a sample-playback reference). A
+  288 s arrangement played with 20 779 messages, none late. Matching a sample-based original by ear did not get
+  close enough; parked by the user.
+- **Report:** the sound engine and a table of the remaining bring-up work (USB host, 5 V power path, J6, latency,
+  carrier residue, left output noise, R73).
+
+## 7. Pieces in the SPI flash, card LEDs, the reset button (2026-12-06)
+
+- **The flash was fitted after all;** retested with eight cards in: JEDEC 68 40 15, erase 35.6 ms, page 0.51 ms,
+  no read errors at 9 / 36 MHz.
+- **Stored pieces** (`firmware/bench_ctrl/flashplay.h`, `tools/bp_store.py`): 15 slots of 128 KB (header with
+  programs, pans, flags, CRC-32 and title; records of LEB128 time steps and MIDI), command 'F' on the CDC port, a
+  player in the main loop timed by the frame clock, autoplay after power-up, loop. The flash shares SPI1 with the
+  74HC595, so a 595 write from the frame interrupt waits until the flash transaction ends. The synth-pop piece from
+  the flash: 5685 event groups, none more than 2 ms late, the same as the PC-driven take (envelope correlation
+  0.991, same level). Slots 0–2 now hold synth-pop, the showcase and Clair de lune.
+- **Reset button:** after a pin reset (not power-up, not a debugger reset) the controller plays the next stored
+  piece; a backup register remembers the last one. Press 1 played slot 0, press 2 slot 1.
+- **Card LEDs:** PLAY lights while the voice is gated; STAT shows the bus state (steady when synced and addressed,
+  2 Hz while trimming or unaddressed, 8 Hz when SYNC is lost, off without SYNC). Checked on the camera.
+
+## 8. Video and website (2026-12-06)
+
+- **Video** of the synth-pop piece on the eight cards, sound from the line out recorded with the picture (manual
+  focus, exposure and white balance; picture and sound aligned with a test click on all cards before and after).
+  Kept locally (`docs/video/`, gitignored).
+- **Website** (`docs/index.html`) in the style of TouchSynth's: the video, the recordings with a player, how it
+  works, the boards, bring-up figures and documents. Firefox clipped the video's −1 dBFS sound, so the web copy has
+  3 dB more headroom.
