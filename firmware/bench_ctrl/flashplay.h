@@ -233,7 +233,10 @@ static void pl_finish(void)
 		pl.tw = pl.ms + 1000;
 		pl.st = PL_GAP;
 	} else {
-		voices_set(1, 0);
+		voices_set(8, 0);                                 /* [2026-12-12] back to poly (the boot setup) */
+#ifdef USBH
+		kb_send = 1;                                      /* the keyboard's sound again before its next note */
+#endif
 		pl.st = PL_OFF;
 	}
 }

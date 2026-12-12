@@ -12,11 +12,12 @@ controls an analog transistor-ladder filter and VCA. A backplane with a CH32V203
 *The first build: eight voice cards on the backplane, playing an original synth-pop piece. The video and the
 recordings are on the [project site](https://cpldcpu.github.io/TouchSynthPoly/).*
 
-**Status (2026-12-06):** the first build runs: one backplane (100 × 100 mm, 4 layers) with eight voice cards
+**Status (2026-12-12):** the first build runs: one backplane (100 × 100 mm, 4 layers) with eight voice cards
 (50 × 50 mm, 4 layers), all eight brought up and calibrated through the backplane. The cards play together on the
 voice bus, driven over USB-MIDI or from pieces stored in the backplane's SPI flash (the reset button plays the next
-one, no PC needed). Recordings and a video of the synth playing are on the project page
-([site/](site/README.md)). Still open: a USB-MIDI keyboard on the host port, the 5 V power path, and a
+one, no PC needed). Since 2026-12-12 a USB-MIDI keyboard on the backplane's host port plays the cards and picks
+their sounds with its pads and encoder, also without a PC ([docs/midi.md](docs/midi.md)). Recordings and a video
+of the synth playing are on the project page ([site/](site/README.md)). Still open: the 5 V power path and a
 few measurements (see the remaining-work table in [docs/card_bringup.md](docs/card_bringup.md)). The design report
 collects it all, including the bring-up results and the software requirements and architecture:
 [docs/report/touchsynth_poly_report.pdf](docs/report/touchsynth_poly_report.pdf).
@@ -40,7 +41,7 @@ Design: cpldcpu & Claude Opus 5.5.
 
 | Document | Content |
 |---|---|
-| [docs/report/touchsynth_poly_report.pdf](docs/report/touchsynth_poly_report.pdf) | design report (LaTeX, 105 pages): architecture, both boards, simulations, voice bus, software requirements and architecture, firmware, verification, BOM, schematics |
+| [docs/report/touchsynth_poly_report.pdf](docs/report/touchsynth_poly_report.pdf) | design report (LaTeX, 106 pages): architecture, both boards, simulations, voice bus, software requirements and architecture, firmware, verification, BOM, schematics |
 | [docs/design.md](docs/design.md) | requirements, architecture, budgets, verification plan, open points |
 | [docs/backplane.md](docs/backplane.md) | backplane / controller PCB (0.3, drawn in KiCad) |
 | [docs/controller.md](docs/controller.md) | controller plan (hardware, firmware, development path) |

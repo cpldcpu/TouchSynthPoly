@@ -90,7 +90,9 @@
  *                      execution frame edge and -> publish, us; dlat_*: 'I' -> its arrival at the host, us)
  *   'h' op             0 port power off, 1 on, 2 re-enumerate -> '+'; 3 the D+ / D- pull-down probe (usbhost.c
  *                      usbh_pd_probe) -> one text line; 4 the device's descriptors as hex -> one text line;
- *                      5 n bytes: a USB-MIDI packet to the device's MIDI OUT endpoint -> '+' or '-'
+ *                      5 n bytes: a USB-MIDI packet to the device's MIDI OUT endpoint -> '+' or '-';
+ *                      6 [2026-12-12] the last 32 received USB-MIDI event packets (4 bytes each, oldest first)
+ *                      as hex -> one text line, then the log is cleared
  *   'I' n bytes        USB-MIDI event packets sent on this controller's own USB-MIDI IN endpoint (the device on
  *                      USBD; bench: PA11 / PA12 wired to PB6 / PB7, the host receives them) -> '+' or '-' (not
  *                      taken within 100 ms)
@@ -475,7 +477,11 @@ enum {
 	V_MULTI = 8,                                          /* per-voice records: one packet for several voices */
 	V_PRIO = 16                                           /* CTRL / PARAM in the second queue: notes go first */
 };
+#ifdef BP
+static volatile uint8_t n_voices = 8, v_flags;            /* [2026-12-12] the backplane: poly over eight cards */
+#else
 static volatile uint8_t n_voices = 1, v_flags;
+#endif
 static struct { uint8_t gate, note; uint16_t pitch, age; } vc[NV];   /* the controller's view (VOICE_STATE) */
 static uint16_t v_clock;
 static uint8_t slot_preset[NV][4], slot_age[NV][4], slot_clock;   /* patch slots per part (poly: [0]); 0xFF: unknown */
@@ -1392,6 +1398,75 @@ static void midi_packet(um_t *u, midi_in_t *in, lat_t *l, const uint8_t *p, int 
 	lat_add(l, stamp, events_end(cfg_l));
 }
 
+#ifdef USBH
+static void voices_set(int nv, int fl);
+#define HLOG 32
+static uint8_t hlog[HLOG][4];                             /* [2026-12-12] the host's last event packets ('h 6') */
+static uint32_t hlog_n;
+
+/* [2026-12-12] Keyboard controls on the host port (the MiniLab 3's factory assignments; docs/midi.md): the pads
+   (notes 36-51 on channel 10: bank A 36-43, bank B 44-51) select 16 favourite sounds, the encoder (CC 114 on
+   channel 1, relative: < 64 down, > 64 up, 64 after each detent) steps through the card sounds 17-19 and 22-56,
+   the encoder press (CC 115) is a panic (all notes off). Each becomes a program change on channel 1. After an
+   enumeration the current sound is sent again before the keyboard's first note (the cards start on program 1).
+   Only the host's packets are mapped; MIDI from the USB device port is unchanged. */
+#define KB_FIRST 17                                       /* the card sounds: 17-19, 22-KB_LAST (tables.h) */
+#define KB_LAST  56
+static const uint8_t kb_fav[16] = {
+	24, 17, 18, 27, 39, 53, 35, 26,                       /* moog_open moog_bass moog_lead pad solina rhodes fm_ep strings */
+	22, 23, 54, 25, 30, 36, 40, 50,                       /* acid lead flugel wind harp fm_bell ether fretless */
+};
+static uint8_t kb_prog = 24, kb_send = 1, kb_state;
+
+static uint8_t kb_step(int d)
+{
+	int p = kb_prog;
+	do {
+		p += d;
+		if (p > KB_LAST) p = KB_FIRST;
+		if (p < KB_FIRST) p = KB_LAST;
+	} while (p == 20 || p == 21);
+	return (uint8_t)p;
+}
+
+static int kb_map(const uint8_t *p, int n, uint8_t *q, int *panic)   /* host packets -> q; returns its length */
+{
+	int k = 0;
+	for (int i = 0; i + 4 <= n; i += 4) {
+		const uint8_t *e = p + i;
+		uint8_t st = e[1], pc = 0, keep = 0;
+		if ((st == 0x99 || st == 0x89) && e[2] >= 36 && e[2] <= 51) {
+			if (st == 0x89 || !e[3])
+				continue;                                 /* the pad's note off */
+			kb_prog = kb_fav[e[2] - 36];
+			pc = 1;
+		} else if (st == 0xB0 && e[2] == 114) {
+			if (e[3] == 64)
+				continue;
+			kb_prog = kb_step(e[3] > 64 ? 1 : -1);
+			pc = 1;
+		} else if (st == 0xB0 && e[2] == 115) {
+			if (e[3])
+				*panic = 1;
+			continue;
+		} else if ((st & 0xF0) == 0x90 && e[3] && kb_send)
+			pc = keep = 1;                                /* the first note after an enumeration: PC, then the note */
+		if (pc) {
+			q[k++] = (e[0] & 0xF0) | 0x0C;
+			q[k++] = 0xC0;
+			q[k++] = kb_prog;
+			q[k++] = 0;
+			kb_send = 0;
+			if (!keep)
+				continue;
+		}
+		memcpy(q + k, e, 4);
+		k += 4;
+	}
+	return k;
+}
+#endif
+
 static void usb_midi_poll(void)
 {
 	uint8_t p[64];
@@ -1400,6 +1475,11 @@ static void usb_midi_poll(void)
 	if (n)
 		midi_packet(&um, &usb_in, &lm, p, n, stamp, 1);
 #ifdef USBH
+	if (uh.state != kb_state) {                           /* [2026-12-12] a new enumeration: send the sound again */
+		if (uh.state == HS_RUN)
+			kb_send = 1;
+		kb_state = uh.state;
+	}
 	n = usbh_midi_get(p, &stamp);
 	if (!n)
 		return;
@@ -1414,7 +1494,19 @@ static void usb_midi_poll(void)
 			if (d > ldh.lat_max) ldh.lat_max = d;
 		}
 	}
-	midi_packet(&hm, &uh_in, &lh, p, n, stamp, 0);
+	for (int i = 0; i + 4 <= n; i += 4) {                 /* [2026-12-12] 'h 6': the raw event log */
+		memcpy(hlog[hlog_n & (HLOG - 1)], p + i, 4);
+		hlog_n++;
+	}
+	uint8_t q[128];                                       /* [2026-12-12] the keyboard controls (kb_map) */
+	int panic = 0, k = kb_map(p, n, q, &panic);
+	for (int i = 0; i < k; i += 64)                       /* midi_packet takes at most 16 events */
+		midi_packet(&hm, &uh_in, &lh, q + i, k - i > 64 ? 64 : k - i, stamp, 0);
+	if (panic) {
+		voices_set(n_voices, v_flags);                    /* all notes off; forgets the slots: load the sound again */
+		uint8_t pc[4] = { 0x0C, 0xC0, kb_prog, 0 };
+		midi_packet(&hm, &uh_in, &lh, pc, 4, stamp, 0);
+	}
 #endif
 }
 
@@ -1617,6 +1709,22 @@ static __attribute__((noinline)) void host_cmd(int op)   /* [2026-10-20] 'h' */
 		       (int32_t)(now() - t) < (int32_t)(FUNCONF_SYSTEM_CORE_CLOCK / 10))
 			idle();
 		uart_putc(r < 0 ? '-' : '+');
+	} else if (op == 6) {                                 /* [2026-12-12] the raw event log, oldest first */
+		uint32_t k = hlog_n > HLOG ? hlog_n - HLOG : 0;
+		int n = 0;
+		for (; k < hlog_n; k++) {
+			for (int j = 0; j < 4; j++) {
+				uint8_t b = hlog[k & (HLOG - 1)][j];
+				s[n++] = "0123456789abcdef"[b >> 4];
+				s[n++] = "0123456789abcdef"[b & 15];
+			}
+			s[n++] = ' ';
+		}
+		if (!n)
+			s[n++] = '-';
+		s[n++] = '\n';
+		put_line(s, n);
+		hlog_n = 0;
 	} else {
 		if (op == 0)
 			usbh_power(0);

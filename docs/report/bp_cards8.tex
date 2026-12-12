@@ -192,8 +192,9 @@ sections~6 and~7).}\label{tab:bpopen}
 \toprule
 Item & State & To do \\
 \midrule
-USB host port & host power switch checked (\texttt{host 1}: no fault, LED on) & enumerate a USB-MIDI keyboard on
-  the host firmware (\texttt{make USBH=1}), play the cards from it; then a way to start the stored pieces from it \\
+USB host port & done 2026-12-12: a MIDI keyboard (MiniLab~3) enumerates in \SI{163}{ms}, plays the eight cards
+  without errors (packet to execution frame \SI{1.86}{ms}) and selects the sounds with its pads and encoder & start
+  the stored pieces from the keyboard; the TPS2051C fault path \\
 5\,V power path & runs from USB-C and the lab supply; \SI{4.98}{V} at a card, 98--\SI{112}{mA} & inrush current
   (scope on a shunt); polyfuse, TVS and power jumper \\
 J6 (USART1) & not fitted & fit it; the USB suite's last CDC check (``USART1 still answers'') \\

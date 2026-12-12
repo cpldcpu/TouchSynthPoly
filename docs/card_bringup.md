@@ -258,7 +258,7 @@ and without the seven cards playing). A narrower window does not help with lead_
 over many 0.1 Hz bins. The bus stayed clean (no CRC or framing errors).
 
 Repeated on the 5 V lab supply: the same result, every band at 14–18 µV against a floor of 15–18 µV (−67 to −69 dB).
-Open for V4: voice stealing, the USB host port.
+Open for V4: voice stealing, ~~the USB host port~~ (done 2026-12-12: a MIDI keyboard plays the cards, bringup_backplane.md 6).
 
 ### Voice allocation and stealing (2026-12-06)
 
@@ -332,7 +332,7 @@ LEDs and the note-offs put them out; STAT steady on all eight.
 
 | Item | State | To do |
 |---|---|---|
-| USB host port | host power switch checked | enumerate a USB-MIDI keyboard (`make USBH=1`), play the cards from it; program change to pick a stored piece |
+| USB host port | done 2026-12-12: a MiniLab 3 enumerates (163 ms), plays all eight cards without errors (1.86 ms to the bus frame), its pads and encoder select the sounds (midi.md 2) | start a stored piece from the keyboard; the TPS2051C fault path |
 | 5 V power path | runs on USB-C and the lab supply | inrush; polyfuse, TVS, power jumper |
 | J6 (USART1) | not fitted | fit; the USB suite's "USART1 still answers" |
 | End-to-end latency | USB-MIDI → execution frame 1.02–1.98 ms | USB-MIDI → audio edge on the scope |

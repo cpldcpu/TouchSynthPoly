@@ -26,7 +26,7 @@ the design, to be confirmed on hardware).
 |---|---|---|
 | F1 | 4 to 8 voices on identical cards; any slot may be empty; the controller finds the populated slots at power-up | design (enumeration over per-slot NRST, spec 5) |
 | F2 | Played from a computer over USB-MIDI, class compliant (no driver) | open |
-| F3 | Played from a class-compliant USB-MIDI keyboard on a USB host port, without a computer | open |
+| F3 | Played from a class-compliant USB-MIDI keyboard on a USB host port, without a computer | met *[2026-12-12]*: a MiniLab 3 on the backplane plays the eight cards and selects their sounds (bringup_backplane.md 6, midi.md 2) |
 | F4 | Configuration, presets and firmware updates over USB (CDC), voice cards included (SWIO from the controller) | open |
 | F5 | Per voice: 3 oscillators (saw, pulse with width, detune, octave), noise, modal drums; 4-pole ladder filter with resonance up to self-oscillation; VCA; envelopes and modulation in firmware | met: oscillators, drums and filter on board 1; *[2026-10-20]* on the bench card with the bus running, three oscillators use 23 % CPU (bus.md 9.5) |
 | F6 | Multitimbral: up to 8 parts on MIDI channels, each with key range, voices, mode (poly, mono, legato, unison, drum kit) and patch; patches stored on the controller ([midi.md](midi.md)) | open |
