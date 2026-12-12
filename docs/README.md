@@ -63,5 +63,10 @@ renders).
   (`cmp_*`), the kettle on the 187.5 kHz carrier (`hw_kettle_188k`), full against half rate on board 1
   (`hw_full_rate_*`, `hw_half_rate_*`; the `moog_open` pair and the scale's top notes from a faulty experiment build),
   voice card 1 against the model (`card1_*`, `model_*`: the three-oscillator tests and the DAC compare tunes, 2026-11-28).
+- `backplane/`: the first backplane with eight cards, each take recorded live from the line out and normalized:
+  bench tests (`bp_8voice`, `bp_steal`), the pieces (`synthpop`, `showcase`, `clair` in two voicings, `toccata`,
+  `suite`), and four pieces written by AI models from one brief (tools/compose_brief.md, 2026-12-12):
+  `halfpasttwo` (Claude Fable 5.2), `vetroblu` (GPT 6.3 Astra, in Codex), `nachtfahrt` (Claude Opus 5.5) and `jig`
+  (Claude Sonnet 5.5); the scripts are `tools/{fusion,italo,berlin,jig}_events.py`.
 - `suite_moog_hw.mp3`: the TouchSynth suite recorded on board 1 with the Toccata's top voice on the
   three-oscillator DAC voice.

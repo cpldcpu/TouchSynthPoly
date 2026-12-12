@@ -233,6 +233,48 @@ PRESETS["xmstr_dac"] = dict(saw=0.0, cutoff=750.0, env_amt=0.5, res=0.1, keytrac
                             fenv=("adsr", 0.3, 1.0, 0.8, 1.0), aenv=("adsr", 0.25, 1.0, 0.9, 1.4),
                             dsp=dict(kind="osc", pw=0.5, osc=[("saw", 0.33, 0.0), ("saw", 0.32, 0.08),
                                                               ("saw", 0.32, -0.08)]))
+# [2026-12-12] voices the composers asked for (tools/compose_brief.md; Fable: fusion_events.py, GPT 6.3 Astra:
+# italo_events.py), programs 50-56. The modal bank runs at 15.6 kHz (partials above ~7 kHz alias), so the cymbals
+# are FM (46.9 kHz) with inharmonic ratios and feedback; the pitch envelope is in whole semitones (no 20-cent scoop),
+# and there is no LFO delay.
+# fretless: a saw and a quieter pulse an octave down, dark filter, soft attack, glide, a slight vibrato
+PRESETS["fretless_dac"] = dict(saw=0.0, cutoff=350.0, env_amt=0.8, res=0.1, keytrack=0.5, vol=0.95, vel_sens=0.6,
+                               glide=0.05, lfo_rate=5.0, lfo_pitch=5.0,
+                               fenv=("adsr", 0.005, 0.3, 0.3, 0.2), aenv=("adsr", 0.008, 1.5, 0.6, 0.2),
+                               dsp=dict(kind="osc", pw=0.5, osc=[("saw", 0.55, 0.0), ("pulse", 0.35, -12.0)]))
+# brush: noise through the filter at ~2.5 kHz, a slow 35 ms attack (a swish, not a stick), 0.3 s decay
+PRESETS["brush_dac"] = dict(saw=0.0, cutoff=2500.0, keytrack=0.2, env_amt=0.3, res=0.35, vol=0.85, vel_sens=0.8,
+                            fenv=("adsr", 0.03, 0.25, 0.0, 0.1), aenv=("adsr", 0.035, 0.3, 0.0, 0.12),
+                            dsp=dict(kind="noise", level=0.9))
+# ride: FM, two inharmonic modulators and feedback (a dense metallic spectrum), the index and level ringing down
+# over ~1 s; play it around notes 76-84
+# (first version 12 dB louder: 17 dB above kit_dac's hat at the same velocity, it covered "Half Past Two")
+PRESETS["ride_dac"] = dict(saw=0.0, cutoff=9000.0, env_amt=0.0, res=0.0, keytrack=0.0, vol=0.6, vel_sens=0.7,
+                           fenv=("adsr", 0.001, 0.1, 1.0, 0.1), aenv=("adsr", 0.001, 1.0, 0.25, 0.8),
+                           dsp=dict(kind="fm", carrier=1.0, gain=0.2, fb=0.2,
+                                    mods=[(3.43, 7.0, 2.5, 1.0), (5.19, 4.0, 1.0, 0.5)]))
+# rhodes: FM, the body modulator (ratio 1) rising strongly with velocity and decaying in 0.6 s (the bark), a 60 ms tine
+# (ratio 14), a long decay, the filter at 2.5 kHz with key tracking, a slow 3-cent vibrato
+PRESETS["rhodes_dac"] = dict(saw=0.0, cutoff=2500.0, env_amt=0.0, res=0.0, keytrack=0.6, vol=0.9, vel_sens=0.9,
+                             lfo_rate=4.5, lfo_pitch=3.0,
+                             fenv=("adsr", 0.001, 0.1, 1.0, 0.1), aenv=("adsr", 0.002, 5.0, 0.1, 0.3),
+                             dsp=dict(kind="fm", carrier=1.0, gain=0.8, mods=[(1.0, 2.8, 0.25, 0.6), (14.0, 1.0, 0.0, 0.06)]))
+# flugel: a 35 % pulse and a quiet saw, the filter opening with velocity, 40 ms attack, a one-semitone scoop, glide
+PRESETS["flugel_dac"] = dict(saw=0.0, cutoff=900.0, env_amt=1.2, res=0.1, keytrack=0.6, vol=0.85, vel_sens=0.7,
+                             glide=0.03, lfo_rate=5.2, lfo_pitch=6.0, penv=-1, penv_t=0.03,
+                             fenv=("adsr", 0.08, 0.6, 0.5, 0.3), aenv=("adsr", 0.04, 1.0, 0.85, 0.3),
+                             dsp=dict(kind="osc", pw=0.35, osc=[("pulse", 0.6, 0.0), ("saw", 0.25, 0.05)]))
+# clap: noise at ~2.5 kHz, a fast filter pluck, instant attack, 140 ms decay; velocity to level and brightness
+PRESETS["clap_dac"] = dict(saw=0.0, cutoff=2500.0, keytrack=0.2, env_amt=1.0, res=0.4, vol=0.95, vel_sens=0.8,
+                           fenv=("adsr", 0.001, 0.08, 0.0, 0.05), aenv=("adsr", 0.001, 0.14, 0.0, 0.05),
+                           dsp=dict(kind="noise", level=0.9))
+# chrome hat: FM with high inharmonic ratios and strong feedback (a bright metallic noise), 0.28 s decay (open), a
+# short gate closes it (40 ms release); play it around notes 84-96
+# (first version 6 dB louder)
+PRESETS["chromehat_dac"] = dict(saw=0.0, cutoff=12000.0, env_amt=0.0, res=0.0, keytrack=0.0, vol=0.4, vel_sens=0.7,
+                                fenv=("adsr", 0.001, 0.1, 1.0, 0.1), aenv=("adsr", 0.001, 0.28, 0.0, 0.04),
+                                dsp=dict(kind="fm", carrier=1.0, gain=0.5, fb=0.35,
+                                         mods=[(7.13, 9.0, 3.0, 0.28), (11.7, 5.0, 1.0, 0.1)]))
 
 def _transpose(steps, d):
     return [(n + d if n else 0, ln, fl) for n, ln, fl in steps]
