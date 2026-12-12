@@ -38,13 +38,13 @@
 \fancyhf{}
 \setlength{\headheight}{14pt}
 \lhead{\small TouchSynth Poly -- design report}
-\rhead{\small draft 0.2}
+\rhead{\small draft 0.3}
 \cfoot{\small\thepage}
 
 \title{\textbf{TouchSynth Poly}\\[4pt]\large A polyphonic analog synthesizer:\\ voice cards with digital oscillators
-and analog filters on a USB backplane\\[10pt]\normalsize Design report, draft 0.2}
+and analog filters on a USB backplane\\[10pt]\normalsize Design report, draft 0.3}
 \author{\normalsize Repository: \url{https://github.com/cpldcpu/TouchSynthPoly}}
-\date{6 December 2026}
+\date{12 December 2026}
 
 \begin{document}
 \maketitle
@@ -73,10 +73,12 @@ backplane with eight voice cards, all eight brought up and calibrated through th
 (Section~\ref{sec:verif}). The cards play together on the voice bus, driven over USB-MIDI or by the controller from
 pieces stored in its SPI flash, with no computer attached. Measured on the first build: the eight cards within
 \SI{0.8}{dB} of each other, crosstalk into a silent card below \SI{-68}{dB}, a USB-MIDI note in the cards' execution
-frame after 1.0--2.0\,ms, and no late events when a piece plays from the flash. The remaining bring-up work (the USB
-host port with a keyboard, the \SI{5}{V} power path and a few measurements) is listed in Section~\ref{sec:bpopen};
+frame after 1.0--2.0\,ms, and no late events when a piece plays from the flash. Since 12 December a USB-MIDI
+keyboard on the backplane's host port plays the cards and selects their sounds, again without a computer. The
+remaining bring-up work (the \SI{5}{V} power path and a few measurements) is listed in Section~\ref{sec:bpopen};
 the open points and risks in Section~\ref{sec:open}. The software requirements and architecture
-(Sections~\ref{sec:srs} and~\ref{sec:sad}) are a draft for review and still state the status of 20 October.
+(Sections~\ref{sec:srs} and~\ref{sec:sad}) are a draft for review and still state the status of 20 October, except
+for the USB host (12 December).
 Sources, firmware and recordings: \url{https://github.com/cpldcpu/TouchSynthPoly}.
 \end{abstract}
 
@@ -113,7 +115,7 @@ over USB, or from a class-compliant USB-MIDI keyboard. There are no controls on 
   \item \textbf{Backplane.} A board of 100\,$\times$\,100\,mm with eight slots. It carries:
     \begin{itemize}
       \item the CH32V203 controller with its crystal, the master clock of the instrument;
-      \item USB-C (device: MIDI and CDC) and a USB-A host port for a keyboard (fitted; firmware in development);
+      \item USB-C (device: MIDI and CDC) and a USB-A host port for a keyboard (fitted; a MIDI keyboard plays the cards since 12 December);
       \item a \SI{2}{MB} SPI flash for stored pieces, which the controller plays without a computer;
       \item the voice bus;
       \item the power entry;
@@ -153,7 +155,7 @@ ID & Requirement & Status \\
 F1 & 4 to 8 voices on identical cards; any slot may be empty; the controller finds the populated slots at power-up
   & design (enumeration over per-slot NRST) \\
 F2 & Played from a computer over USB-MIDI, class compliant & open \\
-F3 & Played from a class-compliant USB-MIDI keyboard on a USB host port & open (port fitted; host driver in development, Section~\ref{sec:srsct}) \\
+F3 & Played from a class-compliant USB-MIDI keyboard on a USB host port & met (12 December: a MIDI keyboard on the backplane plays the cards and selects the sounds, Section~\ref{sec:fw}) \\
 F4 & Configuration, presets and firmware updates over USB (CDC), cards included (SWIO from the controller)
   & open; SWIO programming through a V203 shown on the bench \\
 F5 & Per voice: 3 oscillators, noise, modal drums; 4-pole ladder with resonance to self-oscillation; VCA; envelopes
@@ -1593,8 +1595,8 @@ The controller firmware for the backplane is planned in \file{docs/controller.md
 firmware's backplane build (\file{bench\_ctrl}, \texttt{make BP=1}) now runs the instrument: USB-MIDI and CDC on the
 backplane's USB-C, parts and a poly part with voice allocation and stealing, the bus scheduler, enumeration through
 the 74HC595 resets, the SWIO programmer that flashes the cards in their slots, and the player for pieces in the SPI
-flash (Section~\ref{sec:bpopen} and the sections before it). Still to come: the USB host with a real keyboard on the
-backplane, the patch library and PATCH\_DATA, NRPN and SysEx. The plan:
+flash (Section~\ref{sec:bpopen} and the sections before it), and since 12 December the USB host with a keyboard on
+the backplane (below). Still to come: the patch library and PATCH\_DATA, NRPN and SysEx. The plan:
 \begin{itemize}
   \item USB device (MIDI + CDC first, UAC1 audio later; running on the bench, below) and USB host (class-compliant
     MIDI);
@@ -1648,8 +1650,25 @@ peripheral as the backplane's host port. Measured:
     checks pass with the host running; flash and RAM of the host build with both ports \SI{27.7}{KB} /
     \SI{9.0}{KB} of 64 / 20.
 \end{itemize}
-Not tested: a real keyboard (the development board has no VBUS source once the computer is unplugged), low-speed
-devices, interrupt endpoints, the TPS2051C fault path; hubs are not supported.
+Not tested on the development board: a real keyboard (it has no VBUS source once the computer is unplugged).
+
+\paragraph{USB host on the backplane with a keyboard (2026-12-12).} The same driver, unchanged, in the backplane
+build (\texttt{make BP=1 USBH=1}: \SI{32.4}{KB} flash, \SI{9.9}{KB} RAM). A class-compliant keyboard (Arturia
+MiniLab~3, powered by the port) on the USB-A receptacle:
+\begin{itemize}
+  \item enumerated at power-up in \SI{163}{ms} (full speed; MIDI Streaming interface~2, bulk IN 0x81 and OUT 0x02,
+    64 bytes); HOST\_FLT\_N stayed high;
+  \item played by hand on all eight cards (poly): 2691 packets, 2798 events, no transfer errors, stalls, toggle errors
+    or ring overflows; the bus clean (no CRC errors, no late frames);
+  \item packet arrival to the execution frame edge \SIrange{1.860}{1.867}{ms} (mean \SI{1.865}{ms} over 2689
+    packets), processing at most \SI{44}{\micro s}.
+\end{itemize}
+The keyboard also selects the sounds (\file{docs/midi.md} 2): the controller turns its pads (notes 36--51 on
+channel~10) into 16 favourite program changes, the relative encoder (CC~114) into the previous or next of the 38
+card sounds, and the encoder press (CC~115) into a panic. Only the host's packets are mapped, and a raw log of the
+last 32 received packets (\texttt{h 6}) shows what a new keyboard sends. The backplane now starts with all eight
+voices poly and sends the current sound before the keyboard's first note, so no computer is needed to set it up.
+Still not tested: low-speed devices, interrupt endpoints, the TPS2051C fault path; hubs are not supported.
 
 \subsection{MIDI and patches}
 The patch model (\file{docs/midi.md}, proposal) has these elements:
@@ -2071,9 +2090,9 @@ in Table~\ref{tab:bpopen} (Section~\ref{sec:bpopen}); the points here are the wi
     Section~\ref{sec:cpu} stay recommended.
   \item \textbf{RAM and stack.} \SI{8}{KB} on the card is tight (about \SI{7.0}{KB} static, 650--680 bytes of stack
     free under bus load). Every addition to the card firmware has to be checked against it.
-  \item \textbf{Controller firmware.} The bench firmware runs the instrument (Section~\ref{sec:fw}); missing are the
-    USB host with a real keyboard, the patch library, PATCH\_DATA, NRPN and SysEx, and the browser app against the
-    real instrument.
+  \item \textbf{Controller firmware.} The bench firmware runs the instrument, including a USB-MIDI keyboard on the
+    host port (Section~\ref{sec:fw}); missing are the patch library, PATCH\_DATA, NRPN and SysEx, and the browser
+    app against the real instrument.
   \item \textbf{HSI wander} between voices: the eight cards are within \SI{1}{cent} of each other, but the
     \SI{0.35}{cent} rms wander may still be audible on unison patches. The \SI{24}{MHz} CLK\_IN option would remove it
     and is untested.

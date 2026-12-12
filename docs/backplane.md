@@ -357,7 +357,8 @@ fitted, the LDO (on +5V_IN) starts before the cards.
 JLCPCB assembles the ESD array U5, the capacitors, the HOST_EN pull-down, the fault pull-up and both LEDs (10 parts);
 U4 and J2 are hand-soldered. Only the two 15 kΩ pull-down options stay unfitted. Until the host firmware runs, the
 100 kΩ pull-down holds HOST_EN low, so the port stays unpowered; the firmware keeps USBFS off until then. The host
-driver is being developed on the development board, whose USB-C goes to the same USBFS pins (controller.md).
+driver was developed on the development board, whose USB-C goes to the same USBFS pins (controller.md). *[2026-12-12]*
+It runs on the backplane: a MIDI keyboard on J2 plays the eight cards (bringup_backplane.md 6).
 
 No current-limited power switch is on the Basic or Promotional lists. The design uses the **TI TPS2051C**
 (SOT-23-5, fixed 0.5 A limit, enable active high, open-drain fault output; hand-soldered; KiCad symbol

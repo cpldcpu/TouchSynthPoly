@@ -310,7 +310,7 @@ slot manager & 595 reset and release, enumeration, chip ID $\to$ slot, supervisi
 USB device & composite USB-MIDI + CDC: USBD driver (backplane), USBFS driver (development board) & built (USBD
   enumerated by the own host) \\
 USB host & class-compliant MIDI on USBFS, power switch and fault & built (\texttt{USBH=1}, \file{usbhost.c};
-  self-loop tested, no hubs) \\
+  self-loop tested; a keyboard on the backplane 2026-12-12; no hubs) \\
 MIDI input & per port: running status, real time, SysEx assembly; ports: USB-MIDI, USB host, USART1 (DIN option) &
   USB-MIDI and the bench command \\
 part router & channel and key range $\to$ part; CC, NRPN and sustain handling; program change; MIDI clock & one
@@ -524,8 +524,9 @@ all & 72 & 32 & 25 & 12 & 3 \\
 
 \begin{enumerate}
   \item \textbf{USB stack for the host port.} Extend the own drivers (A8) to a minimal MIDI host, or port TinyUSB
-    for both ports? The host port is fitted now, and a minimal MIDI host on the own drivers works in a self-loop on
-    the development board (Section~\ref{sec:fw}); TinyUSB would add hubs and more device classes.
+    for both ports? The minimal MIDI host on the own drivers works: in a self-loop on the development board and,
+    since 12 December, with a MIDI keyboard on the backplane (Section~\ref{sec:fw}). TinyUSB would add hubs and
+    more device classes; not needed for a single keyboard.
   \item \textbf{Parsing location (A4).} Stay with parsing in the tick ($L = 2$), or move it to the main loop now
     ($L = 3$, one more millisecond of latency) to decouple the bus load from the render for good?
   \item \textbf{CDC protocol.} Musical functions go over MIDI and maintenance over CDC (decided, 2026-10-20). Open:

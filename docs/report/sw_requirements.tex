@@ -222,8 +222,9 @@ CT7 & A class-compliant USB-MIDI device (one cable each way) on the backplane's 
   Flow control by NAK: no message is lost. & F2 & T \texttt{usbtest.py all}; H (USBD) & \stpart{} (shown on USBFS
   with a computer; USBD enumerated by the V203's own host) \\
 CT8 & USB host for class-compliant MIDI keyboards on USBFS (PB6 / PB7): power switch HOST\_EN, fault input
-  HOST\_FLT\_N. & F3 & T \texttt{hosttest.py}; B (development board: its USB-C is USBFS); H & \stpart{}
-  (self-loop: enumeration, MIDI to the card, detach; no real keyboard yet) \\
+  HOST\_FLT\_N. & F3 & T \texttt{hosttest.py}; B (development board: its USB-C is USBFS); H & \stmet{}
+  (self-loop on the development board; 2026-12-12 on the backplane: a MIDI keyboard plays the eight cards; fault
+  path untested) \\
 CT9 & MIDI implementation of midi.md 3: notes and velocity; pitch bend; channel pressure; program change;
   CC 1, 5, 7, 11, 64 (sustain), 65, 71--78; NRPN over all patch IDs; CC 120, 121, 123; MIDI clock, start and stop.
   & F2, F6 & T (to write) & \stpart{} (notes, program change, bend, CC 1 / 7 / 11 / 71 / 74) \\

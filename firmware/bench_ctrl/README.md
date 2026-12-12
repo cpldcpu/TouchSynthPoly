@@ -35,6 +35,12 @@ Flashing a card through the backplane: `W k`, then `minichlink -C ardulink -c <C
 7–9 s over USB), then `N 10`. Procedure for new cards: `tools/card_bringup.py` (docs/card_bringup.md). The backplane
 has no USART1 header yet (J6 not fitted): the tests run with `--port <CDC>`.
 
+*[2026-12-12]* `make BP=1 USBH=1` adds the USB-MIDI host on the backplane's USB-A port (J2), tested with an Arturia
+MiniLab 3 (docs/bringup_backplane.md section 6). In this build the controller starts with all eight voices poly and
+maps the keyboard's pads (notes 36–51 on channel 10), encoder (CC 114, relative) and encoder press (CC 115) to
+program changes and a panic (docs/midi.md 2, "Keyboard controls"); only the host's packets are mapped. `h 6` prints
+the last 32 USB-MIDI packets the host received (hex), to read the assignments of another keyboard.
+
 ## Build and flash (WSL)
 
 ```

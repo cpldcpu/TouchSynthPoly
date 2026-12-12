@@ -253,5 +253,13 @@ interrupt runs below the frame interrupt, and the host runs in the main loop. Bo
 - VBUS behaviour (inrush into about 40 µF instead of 120 µF);
 - a transaction that runs into a SOF: avoided by the 700 µs limit, so the SIE's behaviour there is unknown.
 
+**On the backplane with a keyboard *[2026-12-12]*.** The driver runs unchanged in the backplane build (`make BP=1
+USBH=1`, 32.4 KB flash, 9.9 KB RAM). An Arturia MiniLab 3 on J2 enumerated at power-up in 163 ms (full speed,
+MIDI Streaming interface 2, bulk IN 0x81 / OUT 0x02), and hand play on all eight cards gave 2691 packets without a
+transfer error, stall, toggle error or ring overflow; packet arrival to the execution frame edge 1.860–1.867 ms.
+So the first item above (a real keyboard) is done; the others stay open. Details: bringup_backplane.md section 6.
+The keyboard also selects the sounds: its pads, encoder and encoder press become program changes (midi.md 2,
+"Keyboard controls"); `h 6` lists the last 32 packets the host received, to read a new keyboard's assignments.
+
 Bench note: the first open of the LinkE's UART sometimes gets no answer to the sync byte (`bench controller: no
 sync`); a second open works.
