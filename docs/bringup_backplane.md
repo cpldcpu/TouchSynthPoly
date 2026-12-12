@@ -466,12 +466,29 @@ Two firmware bugs in `bp_test` showed up along the way, both fixed:
 - `clk24` was parsed as `clk`, which re-ran the clock measurement and stopped SYNC.
 - After `clk`, TIM1 CH1 was still an input capture, which makes CH1CVR read-only. The channel mode is now set first.
 
+### USB host port with a keyboard (2026-12-12)
+
+Firmware: bench_ctrl `make BP=1 USBH=1` (31.6 KB flash, 9.8 KB RAM), flashed over the LinkE; the backplane's
+previous image was read back first. No source change: the host driver from the development board (2026-10-20,
+`usbhost.c`) runs unchanged on the backplane. Keyboard: an Arturia MiniLab 3 on the USB-A port, powered by the port.
+
+- Enumeration at power-up: 163 ms, full speed, MIDI streaming interface 2, IN endpoint 0x81 and OUT 0x02 (64 bytes,
+  interval 1 ms); HOST_FLT_N high, no fault.
+- Played by hand on the default setup set from the lab PC (`V 8 0`: poly over all eight cards on channel 1, program
+  24 `moog_open`): 2,691 packets, 2,798 MIDI events; no transfer errors, stalls, toggle errors or ring overflows;
+  bus clean (rx_crc 0, fifo_late 0, cards 255).
+- Latency from the packet's arrival to the bus frame that carries it: 1.860–1.867 ms (mean 1.865 ms over 2,689
+  packets), processing at most 44 µs.
+
+After a controller reset the setup is midi.md's default (poly on channel 1, program 1, which is quiet on the
+line out: about −80 dBFS for a triad); a program change from the keyboard selects a louder sound.
+
 ## 7. Open: part 2 (5 V)
 
 1. **Power path:** inrush (scope on the supply lead or a shunt), +5V at a slot pin, then the polyfuse, the TVS and
    the power jumper.
 2. **74HC595:** NRST 2–8 with cards in the slots (slot 1 done: QA; `tools/bp_nrst.py <slot>` for a probe check).
 3. **Slot outputs:** SYNC / CLK crosstalk with 10× probes; +5V with a multimeter (the scope gave 4.91 V).
-4. **USB:** the device tests that need a card (`usbtest.py midi flood cdc latency`) or USART1 on J6 (`pins replug`); the host port with a keyboard (`make USBH=1`).
+4. **USB:** the device tests that need a card (`usbtest.py midi flood cdc latency`) or USART1 on J6 (`pins replug`); ~~the host port with a keyboard~~ done 2026-12-12 (section 6).
 5. **Card in a slot:** the bus firmware on the backplane (bench_ctrl adapted to the backplane pins), enumeration,
    and SWIO programming of the card from the controller.
