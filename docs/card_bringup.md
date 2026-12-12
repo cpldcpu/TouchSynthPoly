@@ -338,6 +338,6 @@ LEDs and the note-offs put them out; STAT steady on all eight.
 | End-to-end latency | USB-MIDI → execution frame 1.02–1.98 ms | USB-MIDI → audio edge on the scope |
 | Carrier residue | −74 dB per card by design | beats of the eight 187.5 kHz carriers (wideband capture, all cards holding notes) |
 | Left output noise | −87.6 dBFS rms (accepted); L floor 5–10 dB above R above 2 kHz | 192 kHz spectrum; interface as probe on MIX_L |
-| R73 | lifted for the hum test | re-solder (15 kΩ) |
+| R73 | lifted for the hum test; **re-soldered 2026-12-12** | done |
 
 Rev 0.2 notes: SYNC over solid GND, a test point on MIX_L, care with the TSSOP-20 corner pins.
