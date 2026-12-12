@@ -44,6 +44,24 @@ buses and no fixed pan (spec 4).
 
 **Default setup:** part 1 on channel 1, all 8 voices, poly, program 1; parts 2–8 off.
 
+**Keyboard controls on the host port** *[2026-12-12, bench_ctrl `BP=1 USBH=1`]*. The controller maps a few controls
+of a keyboard on the backplane's USB-A port to program changes on channel 1. The assignments are the Arturia
+MiniLab 3's factory defaults, read from the keyboard with `h 6`. MIDI from the USB-C device port is not mapped.
+
+| Control | Sends | Effect |
+|---|---|---|
+| Pads, bank A / B | notes 36–43 / 44–51 on channel 10 | 16 favourite sounds (below); the pads play no notes |
+| Encoder, turned | CC 114 on channel 1, relative (< 64 down, > 64 up, 64 after each detent) | the previous / next card sound: programs 17–19 and 22–56, wrapping around |
+| Encoder, pressed | CC 115 on channel 1 | panic: all notes off, the current sound loaded again |
+
+Favourites: pads 1–8 `moog_open` 24, `moog_bass` 17, `moog_lead` 18, `pad_dac` 27, `solina_dac` 39, `rhodes_dac`
+53, `fm_ep` 35, `strings_dac` 26; pads 9–16 `acid_dac` 22, `lead_dac` 23, `flugel_dac` 54, `wind_dac` 25, `harp_dac`
+30, `fm_bell` 36, `ether_dac` 40, `fretless_dac` 50. The sound starts as `moog_open`. After each enumeration of
+the keyboard, and after a piece from the flash store ends, the current sound is sent again just before the
+keyboard's next note. On the backplane the controller starts with all 8 voices poly, and returns to that after a
+stored piece; the development-board build still starts with one voice. The faders (CC 82, 83, 85, 17) and the
+knobs are passed through unmapped.
+
 ### 2.1 Kit mode (drums)
 
 A kit part maps notes to (patch, pitch): e.g. GM drum notes 36 kick, 38 snare, 42 / 46 hats, 41–50 toms. Up to 4
