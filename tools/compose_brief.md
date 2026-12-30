@@ -23,7 +23,8 @@ this format and show the helper functions (note, cc, ramp, program change) that 
    more (a chord on eight cards plus controllers), spread them over 1-3 ms. Controller ramps (CC 74, 11, 10, 1):
    one step every 40 ms per channel is plenty (20 ms at the fastest). Keep the whole piece under about 25 000 messages.
 5. **Length** 90 to 150 s. End with a clean fade or a final chord, then reset every channel: CC 11 = 127,
-   CC 10 = its pan, all notes off.
+   CC 10 = its pan, all notes off. After a fade to CC 11 = 0 wait at least 4 s after the last note-off before CC 11
+   goes back to 127: the envelopes are still in their release, and an early reset makes the last chord audible again.
 6. **Range:** MIDI notes 28 (E1) to 96 (C7); on the drum patches 32, 33, 51, 52, 55, 56: 24 to 108. The filters and envelopes are tuned for the middle; the bass patches
    sound best from about 33 to 55.
 7. **Velocity matters** on most patches (level and filter-envelope depth; on FM patches the brightness).

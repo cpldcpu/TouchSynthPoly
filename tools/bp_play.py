@@ -38,7 +38,7 @@ def main():
         b.events(0xC0, d["programs"][0])
         time.sleep(0.3)
     sec = int(a.start + d["length_ms"] / 1000 + a.tail + 1)
-    rec = subprocess.Popen(["arecord", "-q", "-D", "hw:U192k", "-f", "S32_LE", "-c", "2", "-r", "48000", "-d",
+    rec = subprocess.Popen(["arecord", "-q", "-B", "2000000", "-F", "50000", "-D", "hw:U192k", "-f", "S32_LE", "-c", "2", "-r", "48000", "-d",
                             str(sec), a.out])
     while not os.path.exists(a.out) or os.path.getsize(a.out) < 44 + 8 * 4800:
         time.sleep(0.002)

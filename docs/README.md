@@ -68,5 +68,8 @@ renders).
   `suite`), and four pieces written by AI models from one brief (tools/compose_brief.md, 2026-12-12):
   `halfpasttwo` (Claude Fable 5.2), `vetroblu` (GPT 6.3 Astra, in Codex), `nachtfahrt` (Claude Opus 5.5) and `jig`
   (Claude Sonnet 5.5); the scripts are `tools/{fusion,italo,berlin,jig}_events.py`.
+  Three more from the same brief (2026-12-30), each revised after two AI critics had reviewed the first take (GPT 6.3
+  Astra by listening, Claude Opus 5.6 from the score and levels): `luciernaga` (Claude Opus 5.6), `lastboat` (GPT 6.3
+  Astra, in Codex) and `saltwells` (Claude Sonnet 5.6); the scripts are `tools/{chicha,jetty,mesa}_events.py`.
 - `suite_moog_hw.mp3`: the TouchSynth suite recorded on board 1 with the Toccata's top voice on the
   three-oscillator DAC voice.
