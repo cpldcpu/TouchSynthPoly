@@ -378,9 +378,9 @@ var A='audio/';
 var GROUPS=[
  {title:'Pieces on eight cards',tracks:[
   {id:'synthpop',t:'Synth-pop for eight cards',d:'Original, A minor, 110 bpm. String machine, a sequencer whose filter opens over eight bars, a gliding theremin-like lead, drum machine and octave bass. The piece in the video.',
-   v:[['live','8 cards, live',A+'backplane/synthpop_8cards.mp3',108]]},
+   v:[['live','8 cards, live',A+'backplane/synthpop_8cards.mp3',104]]},
   {id:'showcase',t:'Showcase',d:'Original, D minor. A tour of the voice kinds: church and FM bells, filtered noise as wind, a string stack, acid bass, an FM electric piano, a lead with glide and vibrato, and a break on the analog filter alone up to self-oscillation.',
-   v:[['live','8 cards, live',A+'backplane/showcase_8cards.mp3',109]]},
+   v:[['live','8 cards, live',A+'backplane/showcase_8cards.mp3',105]]},
   {id:'clair',t:'Clair de lune',d:'Debussy, with dynamics, voicing, rubato and rolled chords added to a flat MIDI file. Three sounds: the melody on two cards, the right hand on two, the left hand on four. Or one electric-piano sound for all.',
    v:[['roles','3 sounds',A+'backplane/clair_8cards_roles.mp3',345],['ep','E-piano',A+'backplane/clair_8cards_ep.mp3',345]]},
   {id:'toccata',t:'Toccata in D minor, bars 1–30',d:'Bach, BWV 565. The seven manual voices and the pedal, one card each, played live; on TouchSynth they had to be recorded one take per voice.',
@@ -388,15 +388,19 @@ var GROUPS=[
   {id:'suite',t:'Space Toccata',d:'An original space-synth intro with wind and string pads that dissolves into the Toccata. The wind is DAC noise through the analog filter, swept by the controller.',
    v:[['live','8 cards, live',A+'backplane/suite_8cards.mp3',142]]}
  ]},
- {title:'Four composers, one brief',note:'Each piece was written by a different AI model from the same brief: the eight cards, their sounds, the controllers and the bus limits (tools/compose_brief.md in the repository). Each composer also described the sounds it wished for; seven of them were added to the card firmware and used in the revised pieces. Played on the eight cards as written.',tracks:[
+ {title:'Five composers, one brief',note:'Six pieces written by five AI models from the same brief: the eight cards, their sounds, the controllers and the bus limits (tools/compose_brief.md in the repository). Each composer also described the sounds it wished for; seven of them were added to the card firmware and used in the pieces. The two tangos are a coincidence: both composers were free to choose a style and worked at the same time. Played on the eight cards as written.',tracks:[
   {id:'halfpast',t:'Half Past Two',d:'Composed by Claude Fable 5.2 (Anthropic). A late-night jazz-fusion ballad in E-flat major, 76 bpm, swung: rhodes comping on three cards, a flugelhorn-like lead, a solo a minor third up, fretless bass, brushes and ride.',
-   v:[['live','8 cards, live',A+'backplane/halfpasttwo_8cards.mp3',133]]},
+   v:[['live','8 cards, live',A+'backplane/halfpasttwo_8cards.mp3',128]]},
   {id:'vetroblu',t:'Vetro Blu',d:'Composed by GPT 6.3 Astra (OpenAI, in Codex). Italo-disco in C-sharp minor, 126 bpm: octave bass, a resonant arpeggio, a paraphonic pad, a saw lead with bends, claps and metallic hats; the last chorus a step up in D minor.',
-   v:[['live','8 cards, live',A+'backplane/vetroblu_8cards.mp3',132]]},
+   v:[['live','8 cards, live',A+'backplane/vetroblu_8cards.mp3',127]]},
   {id:'nachtfahrt',t:'Nachtfahrt',d:'Composed by Claude Opus 5.5 (Anthropic). Berlin-school, C minor, 96 bpm: two sequencers of 16 and 13 steps drifting against each other, their filters sweeping in opposite directions, a bass ostinato, strings on three cards and a gliding lead that enters late.',
-   v:[['live','8 cards, live',A+'backplane/nachtfahrt_8cards.mp3',146]]},
+   v:[['live','8 cards, live',A+'backplane/nachtfahrt_8cards.mp3',142]]},
   {id:'jig',t:'Jig for eight cards',d:'Composed by Claude Sonnet 5.5 (Anthropic). An original jig in 6/8, E minor: two leads trading an ornamented tune, a drone, harp, bass, frame drum and brushes; a slow interlude, then a final run that speeds up from 124 to 136 bpm.',
-   v:[['live','8 cards, live',A+'backplane/jig_8cards.mp3',123]]}
+   v:[['live','8 cards, live',A+'backplane/jig_8cards.mp3',118]]},
+  {id:'missingstair',t:'The Missing Stair',d:'Composed by GPT 6.3 Astra (OpenAI, in Codex). A tango in D minor, 116 bpm: a bandoneon-like lead, a singing second voice that takes the middle strain in F major, piano chords over three cards, a walking fretless bass, plucked answers and heel taps on the brushes.',
+   v:[['live','8 cards, live',A+'backplane/missingstair_8cards.mp3',115]]},
+  {id:'silicio',t:'Tango del Silicio',d:'Composed by Gemini 4 Neon (Google). Tango nuevo in C minor, 116 bpm: a violin-like lead over 3-3-2 accents and a chromatic bass, a cantabile middle section, an electric fugato, a sixteenth-note variation and the traditional two-chord ending.',
+   v:[['live','8 cards, live',A+'backplane/silicio_8cards.mp3',121]]}
  ]},
  {title:'Second round, with critics',note:'Four more pieces from the same brief; the first three in a style of the composer\'s own choice, the last in a given one. After a first take on the eight cards, two other AI sessions reviewed each piece: GPT 6.3 Astra listened to the recording, Claude Opus 5.6 read the score and the measured levels. The composers then revised their pieces; these are the revised versions, played live.',tracks:[
   {id:'luciernaga',t:'Luciernaga Electrica',d:'Composed by Claude Opus 5.6 (Anthropic). A psychedelic Amazonian cumbia, 100 bpm, E minor: a lead and a second “guitar” with a wah over cumbia bass, scraper and congas, an off-beat organ, a flugelhorn bridge in G major, and the tune again a minor third higher.',
