@@ -71,5 +71,7 @@ renders).
   Three more from the same brief (2026-12-30), each revised after two AI critics had reviewed the first take (GPT 6.3
   Astra by listening, Claude Opus 5.6 from the score and levels): `luciernaga` (Claude Opus 5.6), `lastboat` (GPT 6.3
   Astra, in Codex) and `saltwells` (Claude Sonnet 5.6); the scripts are `tools/{chicha,jetty,mesa}_events.py`.
+  `velapatrol` (GPT 6.3 Astra, same procedure): an original theme for an imaginary 1970s space-adventure series,
+  cosmic disco-funk; `tools/vela_events.py`.
 - `suite_moog_hw.mp3`: the TouchSynth suite recorded on board 1 with the Toccata's top voice on the
   three-oscillator DAC voice.
